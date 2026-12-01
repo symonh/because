@@ -1,4 +1,27 @@
-# Because (formerly ArgumentBase) — status (2026-10-29)
+# Because (formerly ArgumentBase) — status (2026-12-01)
+
+## 2026-12-01 — The Oct 29 changes are live
+
+- **Copy and paste between Because and BecauseAI did nothing, in either
+  direction.** app.philmaps.com was still serving 0d80ca2 of 2026-10-06.
+  The three commits of 2026-10-29 (copy and paste through the system
+  clipboard, Edit > Paste reading inside the click, inference-objection
+  numbering) were on GitHub but had never been deployed, so ⌘C on the live
+  site copied into the page's memory only. ai.philmaps.com, served from
+  SwayMaps, already had them. This deploy ships them, and the live
+  `APP_VERSION` names this commit.
+- Reproduced before deploying, in Chrome and Playwright WebKit: a claim
+  copied on the live site pasted nothing into the SwayMaps editor on
+  another origin, and a claim copied there pasted nothing into the live
+  site. The same copy made with main pasted the claim and its objection.
+  The full gate passed (10 suites).
+- **The 2026-08-03 entry overstates how soon a deploy reaches an open
+  editor.** With `stale-while-revalidate=86400` on JS and CSS, Chrome runs
+  the cached module on the first load after a change, once `max-age` has
+  passed, and the new one on the load after that. Playwright WebKit ran
+  the new one at once. A reader in Chrome may need two reloads after a
+  deploy, and since each module is cached under its own unversioned URL,
+  a partly evicted cache could load modules from two releases together.
 
 ## 2026-10-29 — Copy and paste go through the system clipboard
 
