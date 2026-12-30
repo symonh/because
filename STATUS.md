@@ -1,5 +1,15 @@
 # Because (formerly ArgumentBase) — status (2026-12-30)
 
+## 2026-12-30 — A linked map asks before it replaces an unsaved one
+
+- The figures on philmaps.com link to `/app/?src=<their .mup>`. There is one
+  autosave, so the first edit to a map opened that way took the place of a
+  map that the reader had never saved. With an unsaved map in the autosave,
+  `?src=` now brings that map back and asks Save / Don't save / Cancel
+  (`io.guardUnsaved`), without the welcome window on top. It also means that
+  reloading a linked map after changing it no longer discards the changes.
+- Not deployed yet.
+
 ## 2026-12-29 — Scripts and stylesheets are named for their contents
 
 - `deploy.sh` runs the new `hash-assets.mjs` on the staged copy. Each script

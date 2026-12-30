@@ -73,5 +73,5 @@ export function makeIntro() {
 
 	if (storage.read(KEY) !== '1') { show('first_visit'); }
 
-	return { show: () => show('menu') };
+	return { show: () => show('menu'), hide: () => close(false) };
 }

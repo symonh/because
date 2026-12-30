@@ -357,6 +357,10 @@ export function makeFileIO(engine, status) {
 			storage.write(NAME_KEY, fileName);
 			storage.write(DIRTY_KEY, dirty ? '1' : '');
 		},
+		// an autosave holding edits that were never saved to a file
+		hasUnsavedDraft() {
+			return getStored(DIRTY_KEY) === '1' && !!getStored(AUTOSAVE_KEY);
+		},
 		restoreAutosave() {
 			try {
 				const text = getStored(AUTOSAVE_KEY);

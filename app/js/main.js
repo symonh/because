@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	// ?src= loader (used by tests and for sharing links on the same host)
 	const src = new window.URLSearchParams(window.location.search).get('src');
-	if (src) {
+	const openLinkedMap = function () {
 		noteMapSource('url');
 		window.fetch(src)
 			.then(r => { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
@@ -201,6 +201,15 @@ document.addEventListener('DOMContentLoaded', function () {
 				track('map_open_error', { description: String((e && e.message) || e).slice(0, 100) });
 				if (!io.restoreAutosave()) { io.newMap(); }
 			});
+	};
+	if (src && io.hasUnsavedDraft() && io.restoreAutosave()) {
+		// there is one autosave, and the first edit to the linked map would
+		// take it: bring the reader's own map back and ask, as every other
+		// way of replacing a map does
+		intro.hide();
+		io.guardUnsaved(openLinkedMap);
+	} else if (src) {
+		openLinkedMap();
 	} else if (!io.restoreAutosave()) {
 		io.newMap();
 	}

@@ -787,6 +787,8 @@ const AXE_OPTS = {
 	await page.waitForTimeout(400);
 
 	// ---- reading order: the tree's levels and order describe the argument ----
+	// a linked map asks before it replaces an unsaved one, so leave none
+	await page.evaluate(() => { window.__because.io.markSaved(); });
 	await page.goto(BASE + '/app/index.html?src=../samples/death.mup');
 	await page.waitForSelector('.mapjs-node', { timeout: 8000 });
 	await page.waitForTimeout(700);
@@ -1002,6 +1004,7 @@ const AXE_OPTS = {
 
 	// ---- everything a drag does, without dragging (WCAG 2.1.1, 2.5.7) ----
 	const fresh = async () => {
+		await page.evaluate(() => { window.__because.io.markSaved(); });
 		await page.goto(BASE + '/app/index.html?src=../samples/death.mup');
 		await page.waitForSelector('.mapjs-node', { timeout: 8000 });
 		await page.waitForTimeout(700);
