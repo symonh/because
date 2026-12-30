@@ -42,5 +42,8 @@ rsync -a site/ deploy/   # root-level pages: /privacy, /terms (cleanUrls)
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
 sed -i '' "s/APP_VERSION = 'dev'/APP_VERSION = '${COMMIT}'/" deploy/app/js/analytics.js
 
+# after the stamp, which changes a script's contents
+node hash-assets.mjs deploy
+
 GOOGLE_CLOUD_QUOTA_PROJECT=driveshare-446802 \
 	npx --yes firebase-tools deploy --only hosting:argumentbase --project driveshare-446802

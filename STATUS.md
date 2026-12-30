@@ -1,4 +1,16 @@
-# Because (formerly ArgumentBase) — status (2026-12-01)
+# Because (formerly ArgumentBase) — status (2026-12-29)
+
+## 2026-12-29 — Scripts and stylesheets are named for their contents
+
+- `deploy.sh` runs the new `hash-assets.mjs` on the staged copy. Each script
+  and stylesheet also gets an address holding a hash of its contents, the
+  pages load those, and an import map in `app/index.html` sends the modules'
+  plain imports to them. `firebase.json` has browsers keep hashed files for
+  a year. A deploy now reaches an open editor on its next load, and one load
+  cannot mix modules from two releases. This closes the last point of the
+  2026-12-01 entry below. The plain addresses stay, for browsers without
+  import maps. Every response also carries `nosniff`.
+- Not yet deployed.
 
 ## 2026-12-01 — The Oct 29 changes are live
 
