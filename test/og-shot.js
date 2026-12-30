@@ -1,5 +1,5 @@
 // Regenerate site/og.png, the 1200x630 social card, from docs/og-card.html —
-// which renders the hero's own map through the real figure component, so the
+// which renders the landing page's own map through the real figure component, so the
 // card and the page cannot drift apart (docs/figures.md).
 //
 // Needs the repo root served at BASE (default http://127.0.0.1:8871): the card
@@ -8,9 +8,7 @@
 //   cd test && node og-shot.js
 //
 // Chrome rather than WebKit deliberately: this writes a committed artefact, so
-// one engine has to own it, and it is the engine the deviceScaleFactor and the
-// dot-grid rendering were eyeballed in. The suites still check the page itself
-// in both.
+// one engine has to own it. The suites still check the page itself in both.
 const { chromium } = require('playwright-core');
 const path = require('path');
 const fs = require('fs');
@@ -22,14 +20,11 @@ const OUT = path.join(__dirname, '..', 'site', 'og.png');
 
 (async () => {
 	const browser = await chromium.launch({ executablePath: CHROME });
-	// reducedMotion, so the map's entrance animation never runs: a still image
-	// has nothing to animate, and waiting it out would be a race the shot loses.
-	// The card is dark, and the figure's tokens follow the colour scheme.
 	const context = await browser.newContext({
 		viewport: { width: 1200, height: 630 },
 		deviceScaleFactor: 1,
 		reducedMotion: 'reduce',
-		colorScheme: 'dark'
+		colorScheme: 'light'
 	});
 	const page = await context.newPage();
 	// Chrome asks for /favicon.ico unprompted; a card has no need of one.

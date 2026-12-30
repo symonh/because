@@ -6,8 +6,8 @@
 <title>Because — free argument mapping software in your browser</title>
 <meta name="description" content="Because is free, browser-based argument mapping software. Build argument maps (also called argument visualizations or argument diagrams) of conclusions, reasons, objections and co-premises, and open MindMup .mup files.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f4ed">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17191c">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1d20">
 <!-- Google's OAuth brand-verification checker matches the consent-screen app
      name ("Because") against the machine-readable names on this page, so the
      name must appear in these tags exactly, not only in the prose. -->
@@ -21,14 +21,13 @@
 <meta property="og:image" content="https://app.philmaps.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Because — a free, browser-based editor for argument maps">
+<meta property="og:image:alt" content="Because is a free editor for argument maps. Beside the words, a map of an argument about enhancement technology.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://app.philmaps.com/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- Shared tokens, then the argument-map figures; both load before the page's
-     own <style> so the page can still override them. -->
+<link rel="preload" href="fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/argmap.css">
 <script type="application/ld+json">
@@ -42,438 +41,263 @@
 }
 </script>
 <style>
-	/* Colours come from css/site.css, which follows the system light/dark
-	 * preference; the figures draw the editor's own map grammar. */
-	:root { --maxw: 1080px; }
-
-	@media (prefers-reduced-motion: no-preference) {
-		html { scroll-behavior: smooth; }
+	/* The page is one grid: words on the left, the map on the right, and the
+	 * list below set to the same two columns. */
+	html { font-size: clamp(100%, 6.25% + 1.0417vw, 131.25%); }
+	.wrap {
+		--gutter: clamp(20px, 4vw, 48px);
+		max-width: calc(70rem + 2 * var(--gutter));
+		margin: 0 auto;
+		padding: 0 var(--gutter);
+		/* so divided, the map fills its column in text about the size of the passage's */
+		--columns: minmax(0, 0.78fr) minmax(0, 1fr);
+		--between: clamp(2.5rem, 5vw, 4.5rem);
+	}
+	.nav-inner { max-width: none; padding: 1.25rem 0; }
+	@media (max-width: 380px) {
+		.nav-inner { gap: 18px; }
+		.brand span { display: none; } /* the headline says it */
 	}
 
-	body {
-		/* soft accent glows behind the content: blue near the hero, green to
-		 * the left, blue again at the foot */
-		background-image:
-			radial-gradient(900px 520px at 78% -8%, var(--glow-blue), transparent 60%),
-			radial-gradient(720px 480px at 6% 8%, var(--glow-green), transparent 55%),
-			radial-gradient(1100px 700px at 50% 118%, var(--glow-blue-soft), transparent 60%);
-		text-rendering: optimizeLegibility;
-		overflow-x: hidden;
+	/* ---- the opening ---- */
+	.opening { container-type: inline-size; padding: 3.75rem 0 3.75rem; }
+	h1 {
+		margin: 0 0 1.35rem;
+		font-size: clamp(1.5rem, 9.4cqi, 3.5rem); /* on a phone "Because is a free editor" fills the line */
+		font-weight: 500;
+		line-height: 1.12;
+		letter-spacing: -0.018em;
 	}
-
-	a { text-decoration: none; }
-	a:hover { text-decoration: underline; }
-	/* Links inside a run of prose are underlined at rest: colour alone must not
-	 * be what tells a reader a word is a link (WCAG 1.4.1). Standalone links —
-	 * the nav, the CTAs, the footer's row — read as links from their position,
-	 * so they keep the quieter treatment. */
-	.prose a,
-	.about a,
-	.foot-copy a {
-		text-decoration: underline;
-		text-decoration-thickness: from-font;
-		text-underline-offset: 2px;
+	/* From here the sentence is one line, set to the width of the page: the B's
+	 * stem stands on the left margin, the last s on the right one, and the
+	 * period hangs outside it. */
+	@media (min-width: 880px) {
+		h1 { font-size: 5.085cqi; margin: 0 -0.6em 1.35rem -0.035em; }
 	}
-
-	.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
-	.prose { max-width: 720px; }
-
-	/* ---- top bar ---------------------------------------------------------- */
-	.nav-inner { max-width: var(--maxw); }
-	.brand-name { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
-	.nav-links { margin-left: auto; display: flex; align-items: center; gap: 20px; }
-	.nav-links a { color: var(--muted); font-size: 15px; }
-	.nav-links a:hover { color: var(--text-strong); text-decoration: none; }
-	.nav-links .nav-cta {
-		color: var(--text-strong);
-		border: 1px solid var(--border-strong);
-		border-radius: 8px;
-		padding: 7px 14px;
-		background: var(--surface);
-	}
-	.nav-links .nav-cta:hover { border-color: var(--accent); color: var(--text-strong); }
-
-	/* ---- hero ------------------------------------------------------------- */
-	.hero {
-		display: grid;
-		grid-template-columns: 1.05fr 1fr;
-		gap: 56px;
-		align-items: center;
-		padding: 84px 0 72px;
-	}
-	.hero-copy h1 {
-		font-size: 58px;
-		line-height: 1.02;
-		letter-spacing: -0.03em;
-		margin: 0 0 14px;
-		color: var(--text-strong);
-	}
-	.hero-copy .tagline {
-		font-size: 21px;
-		line-height: 1.45;
-		color: var(--muted);
-		margin: 0 0 30px;
-		max-width: 30ch;
-	}
-	.hero-copy .tagline strong { color: var(--text); font-weight: 600; }
-
-	.actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-	.cta {
-		display: inline-flex;
-		align-items: center;
-		gap: 9px;
+	.lead { max-width: 40em; margin: 0 0 1.75rem; font-size: 1.1875rem; line-height: 1.55; }
+	.start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin: 0; }
+	.open {
+		padding: 0.7em 1.35em 0.75em;
+		border-radius: 6px;
 		background: var(--btn);
 		color: var(--btn-ink);
-		font-size: 16px;
-		font-weight: 650;
-		padding: 13px 26px;
-		border-radius: 10px;
-		box-shadow: 0 1px 0 rgba(255,255,255,0.12) inset,
-		            0 10px 26px -10px var(--btn-glow);
-		transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-	}
-	.cta:hover {
-		background: var(--btn-hover);
+		font: 600 1rem/1.3 var(--ui);
 		text-decoration: none;
-		transform: translateY(-1px);
-		box-shadow: 0 1px 0 rgba(255,255,255,0.12) inset,
-		            0 14px 30px -10px var(--btn-glow);
 	}
-	.cta svg { transition: transform 0.15s ease; }
-	.cta:hover svg { transform: translateX(3px); }
-	.cta-sub { color: var(--muted); font-size: 14px; }
+	.open:hover { background: var(--btn-hover); }
+	.start span { font: 0.9375rem/1.4 var(--ui); color: var(--muted); }
 
-	.note {
-		margin: 26px 0 0;
-		color: var(--muted);
-		font-size: 14.5px;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.note svg { flex: none; color: var(--green); }
-
-	/* ---- hero figure ------------------------------------------------------ */
-	/* The map itself is a real argument-map figure: site/css/argmap.css owns
-	 * the frame and the authentic MindMup grammar, figures/build.mjs renders it
-	 * from figures/maps/home-aging.json, site/js/argmap.js lays it out. This
-	 * rule only gives the grid cell somewhere to put it. min-width:0 lets the
-	 * figure's own scroller shrink instead of widening the column. */
-	.hero-fig { min-width: 0; }
-
-	/* ---- generic section -------------------------------------------------- */
-	section { padding: 30px 0; }
-	.eyebrow {
-		font-size: 12.5px;
-		font-weight: 700;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: var(--accent);
-		margin: 0 0 12px;
-	}
-	h2 {
-		font-size: 30px;
-		line-height: 1.2;
-		letter-spacing: -0.02em;
-		color: var(--text-strong);
-		margin: 0 0 18px;
-	}
-	.prose p { margin: 0 0 18px; font-size: 17px; }
-
-	.divider { height: 1px; background: var(--border); border: 0; margin: 8px 0; max-width: var(--maxw); }
-
-	/* ---- legend (the map's visual grammar) -------------------------------- */
-	.legend {
+	/* ---- the passage, its map and the keys ---- */
+	h2 { margin: 0 0 1rem; font-size: 1.4375rem; letter-spacing: -0.005em; }
+	.example {
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 16px;
-		margin-top: 26px;
+		grid-template: "passage" auto "map" auto "steps" auto / minmax(0, 1fr);
+		gap: 2.25rem;
 	}
-	.legend-card {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 12px;
-		padding: 18px 18px 16px;
-		transition: border-color 0.15s ease, background 0.15s ease;
+	.passage { grid-area: passage; }
+	/* the claims stand on the column's edges; badges and outlines pass them */
+	.map { grid-area: map; min-width: 0; }
+	.map .fig-canvas { margin: 0 -10px; }
+	.steps { grid-area: steps; }
+	@media (min-width: 1000px) {
+		.example {
+			grid-template: "passage map" auto "steps map" 1fr / var(--columns);
+			gap: 2.25rem var(--between);
+		}
+		.map { align-self: start; position: sticky; top: 1.5rem; }
 	}
-	.legend-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
-	/* the map panel; its interior is css/argmap.css's .argmap-inline */
-	.legend-card .argmap-inline { margin-bottom: 15px; }
-	.legend-card h3 { margin: 0 0 4px; font-size: 15.5px; color: var(--text-strong); }
-	.legend-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
-
-	/* ---- feature cards ---------------------------------------------------- */
-	.features {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 20px;
-		margin-top: 30px;
-	}
-	.feature {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 14px;
-		padding: 24px 22px;
-		transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
-	}
-	.feature:hover {
-		border-color: var(--border-strong);
-		background: var(--surface-2);
-		transform: translateY(-2px);
-	}
-	.feature .icon {
-		width: 42px;
-		height: 42px;
-		border-radius: 10px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--accent-wash);
-		color: var(--accent);
-		margin-bottom: 16px;
-	}
-	.feature h3 { margin: 0 0 8px; font-size: 17px; color: var(--text-strong); }
-	.feature p { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.6; }
-	.feature code { font-size: 0.82em; }
-
-	/* ---- about / closing -------------------------------------------------- */
-	.about {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: 16px;
-		padding: 34px 36px;
-		margin-top: 12px;
-		position: relative;
-		overflow: hidden;
-	}
-	.about::before {
-		content: "";
+	.passage p { max-width: 38em; margin: 0; }
+	.passage b { font-weight: 600; color: var(--reason); }
+	.passage b.but { color: var(--objection); }
+	.passage span { border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+	.passage .is-lit { background: var(--selection); }
+	/* where a claim goes that the author left out: a proofreader's caret */
+	.passage .unsaid { position: relative; }
+	.passage .unsaid::after {
+		content: '';
 		position: absolute;
-		left: 0; top: 0; bottom: 0;
-		width: 4px;
-		background: linear-gradient(var(--green), var(--accent));
+		left: -0.3em;
+		top: 1.29em;
+		width: 0.5em;
+		height: 0.5em;
+		border: solid var(--accent);
+		border-width: 2px 0 0 2px;
+		transform: rotate(45deg) skew(12deg, 12deg);
+		opacity: 0;
 	}
-	.about p { margin: 0 0 16px; font-size: 16.5px; }
-	.about p:last-child { margin-bottom: 0; }
-	.about .lead { color: var(--text-strong); font-size: 18px; }
+	.passage .unsaid.is-lit { background: none; }
+	.passage .unsaid.is-lit::after { opacity: 1; }
 
-	/* ---- footer ----------------------------------------------------------- */
-	footer {
-		margin-top: 72px;
-		border-top: 1px solid var(--border);
-		background: var(--footer-bg);
-	}
-	.foot-inner {
-		max-width: var(--maxw);
-		margin: 0 auto;
-		padding: 34px 24px 44px;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px 22px;
-		font-size: 14px;
-		color: var(--muted);
-	}
-	.foot-inner .brand { margin-right: 8px; }
-	.foot-inner a { color: var(--muted); }
-	.foot-inner a:hover { color: var(--text-strong); }
-	.foot-copy { width: 100%; margin-top: 4px; color: var(--faint); font-size: 13.5px; }
+	.fig figcaption { margin-top: 1.1rem; font: 0.875rem/1.5 var(--ui); color: var(--muted); }
+	.fig figcaption p { margin: 0; }
+	.fig figcaption a { color: inherit; margin-right: 1.25rem; }
+	.fig figcaption a:hover { color: var(--text-strong); }
 
-	/* ---- entrance (respecting reduced motion) ----------------------------- */
-	@media (prefers-reduced-motion: no-preference) {
-		.reveal { opacity: 0; transform: translateY(14px); animation: rise 0.6s ease forwards; }
-		.hero-copy { animation-delay: 0.02s; }
-		.hero-fig { animation-delay: 0.12s; }
-		@keyframes rise { to { opacity: 1; transform: none; } }
-
-		/* the map inside then assembles itself by argumentative level; those
-		 * keyframes live with the figure, in css/argmap.css */
-
-		/* sections fade up as they scroll into view (JS adds the classes;
-		 * without JS nothing is ever hidden) */
-		.will-reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.55s ease, transform 0.55s ease; }
-		.will-reveal.in { opacity: 1; transform: none; }
+	.steps fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+	.steps legend { padding: 0 0 0.6rem; }
+	.steps h2 { margin: 0; }
+	.steps .how { display: none; margin: 0.9rem 0 0; font: 0.875rem/1.5 var(--ui); color: var(--muted); }
+	.steps.is-live .how { display: block; }
+	.steps ol { margin: 0; padding: 0; list-style: none; font: 0.9375rem/1.45 var(--ui); }
+	.steps label {
+		display: grid;
+		grid-template-columns: 5.25rem 1fr;
+		align-items: baseline;
+		padding: 0.3rem 0;
+	}
+	.steps.is-live label { cursor: pointer; }
+	.steps li.is-later label { color: var(--muted); }
+	.steps input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+	.steps input:checked + label kbd {
+		background: var(--btn);
+		border-color: var(--btn);
+		color: var(--btn-ink);
+	}
+	.steps label:hover { color: var(--text-strong); }
+	/* a phone has no keys, so there the steps show the editor's own buttons */
+	.tool { display: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+	.tool .sup { stroke: var(--am-green); }
+	.tool .opp { stroke: var(--am-red); }
+	@media (hover: none) and (pointer: coarse) {
+		.steps label { grid-template-columns: 3.75rem 1fr; }
+		.tool { display: inline-block; vertical-align: -0.3em; }
+		.tool + .tool { margin-left: 0.5rem; }
+		.steps kbd { display: none; }
+		.steps input:checked + label .tool { color: var(--accent); }
 	}
 
-	/* ---- responsive ------------------------------------------------------- */
-	@media (max-width: 900px) {
-		.hero { grid-template-columns: 1fr; gap: 40px; padding: 56px 0 48px; }
-		.hero-copy h1 { font-size: 46px; }
-		.hero-copy .tagline { max-width: none; }
-		.hero-fig { max-width: 560px; }
+	/* ---- what else there is to know ---- */
+	.facts { margin: 6rem 0 0; }
+	.facts dl { margin: 0; }
+	.facts dl > div { margin: 0 0 1.5rem; }
+	.facts dt { font-weight: 600; color: var(--text-strong); }
+	.facts dd { margin: 0; max-width: 40rem; }
+	@media (min-width: 1000px) {
+		.facts dl > div {
+			display: grid;
+			grid-template-columns: var(--columns);
+			column-gap: var(--between);
+			margin-bottom: 1.1rem;
+		}
 	}
-	@media (max-width: 760px) {
-		.legend { grid-template-columns: 1fr; }
-		.features { grid-template-columns: 1fr; }
-	}
-	@media (max-width: 560px) {
-		.hero-copy h1 { font-size: 38px; }
-		.nav-links a:not(.nav-cta) { display: none; }
-		.about { padding: 26px 22px; }
-		h2 { font-size: 25px; }
-	}
+
+	/* the sign for "because", where a proof would have its tombstone */
+	.end { white-space: nowrap; }
+	.end svg { margin-left: 0.6em; fill: var(--muted); }
+
+	.site-foot { margin-top: 6rem; }
+	.site-foot-inner { max-width: none; padding: 1.75rem 0 3rem; }
+	.site-foot-inner .who { flex-basis: 100%; }
 </style>
 </head>
 <body>
+<div class="wrap">
 <nav class="nav">
 	<div class="nav-inner">
 		<span class="brand">
-			<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect x="7" y="2" width="10" height="6" rx="1.5" fill="#fff" stroke="#707070"/><path d="M12 8v3" stroke="#339966" stroke-width="2"/><path d="M3 12h18M3 12q0 2.5 2.5 2.5M21 12q0 2.5-2.5 2.5" stroke="#339966" stroke-width="2" fill="none"/><rect x="2" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070"/><rect x="14" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070" stroke-dasharray="2.5,1.6"/></svg>
-			<span class="brand-name">Because</span>
+			<svg class="mark" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><rect x="7.5" y="1.5" width="9" height="6" rx="1.5"/><path d="M12 8v4M2 15.5v-1A2.5 2.5 0 0 1 4.5 12h15a2.5 2.5 0 0 1 2.5 2.5v1"/><rect x="1.5" y="17.5" width="8" height="5" rx="1.5"/><rect x="14.5" y="17.5" width="8" height="5" rx="1.5" stroke-dasharray="2.4 1.6"/></svg>
+			<span>Because</span>
 		</span>
-		<span class="nav-links">
-			<a href="#about">About</a>
-			<a href="/privacy">Privacy</a>
-			<a href="https://philmaps.com">PhilMaps</a>
-			<a class="nav-cta" href="/app/">Open the editor</a>
-		</span>
+		<a href="#about">About</a>
+		<a href="/privacy">Privacy</a>
+		<a href="https://philmaps.com">PhilMaps</a>
 	</div>
 </nav>
 
-<main class="wrap">
-	<section class="hero">
-		<div class="hero-copy reveal">
-			<h1>Because</h1>
-			<p class="tagline">A free, browser-based editor for <strong>argument maps</strong>.</p>
-			<div class="actions">
-				<a class="cta" href="/app/">
-					Open the editor
-					<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-				</a>
-				<span class="cta-sub">No sign-up, nothing to install.</span>
-			</div>
-			<p class="note">
-				<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-				Your maps stay on your device or in your own Google&nbsp;Drive.
-			</p>
+<main>
+	<section class="opening">
+		<h1>Because is a free editor for argument maps.</h1>
+		<p class="lead">An argument map, or argument diagram, displays the logic of an
+		argument: its conclusion, the reasons offered for it, and the objections raised against
+		it.</p>
+		<p class="start">
+			<a class="open" href="/app/">Open the editor</a>
+			<span>Nothing to install, and no account to make.</span>
+		</p>
+	</section>
+
+	<section class="example">
+		<div class="passage">
+			<h2>A passage and its map</h2>
+			<!-- Each span is the words that a claim in the map comes from. -->
+			<p>People sometimes argue that <span data-claim="1.1">medical researchers should not pursue
+			enhancement technology</span> <b>because</b> <span data-claim="2.1">such technology goes beyond the
+			purpose of medicine</span><span class="unsaid" data-claim="2.2"></span>. <b class="but">But</b> consider that <span data-claim="3.1">many
+			medical treatments already accepted as serving the purposes of medicine are not intended to cure
+			illness or reduce discomfort: plastic surgery and contraceptive medication are just two
+			examples</span><span class="unsaid" data-claim="3.2"></span>.</p>
 		</div>
 
-		<div class="hero-fig reveal">
-			<!-- Generated by figures/build.mjs from figures/maps/home-aging.json —
+		<div class="map">
+			<!-- Generated by figures/build.mjs from figures/maps/enhancement.json —
 			     edit the map there and rerun it, never edit between the markers. -->
-			<!-- argmap:home-aging -->
-			<figure class="fig" id="fig-home-aging"><div class="fig-chrome"><svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><rect x="7" y="2" width="10" height="6" rx="1.5" fill="#fff" stroke="#707070"/><path d="M12 8v3" stroke="#339966" stroke-width="2"/><path d="M3 12h18M3 12q0 2.5 2.5 2.5M21 12q0 2.5-2.5 2.5" stroke="#339966" stroke-width="2" fill="none"/><rect x="2" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070"/><rect x="14" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070" stroke-dasharray="2.5,1.6"/></svg><span class="fig-file">eradicate-aging.mup</span></div><div class="fig-canvas" data-argmap="home-aging"><div class="fig-scroller"><div class="argmap" role="tree" aria-roledescription="argument map" aria-label="Argument map" aria-describedby="fig-home-aging-desc" aria-activedescendant="" style="--claim-max-ch:26"><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="1" aria-selected="false" data-num="1.1"><span class="am-badge" aria-hidden="true">1.1</span><span class="am-text">We have a moral duty to eradicate aging.</span></div><div class="am-groups" role="group"><div class="am-group am-supporting" data-group-type="supporting" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="2" aria-selected="false" data-num="2.1"><span class="am-badge" aria-hidden="true">2.1</span><span class="am-text">Aging is a great evil.</span></div></div><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="2" aria-selected="false" data-num="2.2"><span class="am-badge" aria-hidden="true">2.2</span><span class="am-text">We have a moral duty to eradicate great evils.</span></div></div></div></div></div></div><svg class="am-links" aria-hidden="true" focusable="false"></svg></div></div><p class="visually-hidden" id="fig-home-aging-desc">Conclusion (1.1): ‘We have a moral duty to eradicate aging.’ It is supported by one reason. A reason supports the conclusion, containing claims 2.1 ‘Aging is a great evil.’ and 2.2 ‘We have a moral duty to eradicate great evils.’</p></div><figcaption class="fig-bar"><span class="fig-caption">Two co-premises that jointly support a conclusion.</span><span class="fig-actions"><a class="fig-action" href="/maps/eradicate-aging.mup" download>Download .mup</a><a class="fig-action" href="/app/?src=%2Fmaps%2Feradicate-aging.mup">Open in the editor<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg></a></span></figcaption></figure>
-			<!-- /argmap:home-aging -->
+			<!-- argmap:enhancement -->
+			<figure class="fig" id="fig-enhancement"><div class="fig-canvas" data-argmap="enhancement"><div class="fig-scroller"><div class="argmap" role="tree" aria-roledescription="argument map" aria-label="Argument map" aria-describedby="fig-enhancement-desc" aria-activedescendant="" style="--claim-max-ch:20"><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="1" aria-selected="false" data-num="1.1"><span class="am-badge" aria-hidden="true">1.1</span><span class="am-text">Medical researchers should not pursue enhancement technology.</span></div><div class="am-groups" role="group"><div class="am-group am-supporting" data-group-type="supporting" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="2" aria-selected="false" data-num="2.1"><span class="am-badge" aria-hidden="true">2.1</span><span class="am-text">Enhancement technology goes beyond the purpose of medicine.</span></div><div class="am-groups" role="group"><div class="am-group am-opposing" data-group-type="opposing" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim" role="treeitem" tabindex="-1" aria-level="3" aria-selected="false" data-num="3.1"><span class="am-badge" aria-hidden="true">3.1</span><span class="am-text">Plastic surgery and contraceptive medicine do not go beyond the purposes of medicine.</span></div></div><div class="am-node-wrap"><div class="am-claim am-implicit" role="treeitem" tabindex="-1" aria-level="3" aria-selected="false" data-num="3.2" data-implicit="1"><span class="am-badge" aria-hidden="true">3.2</span><span class="am-text">Plastic surgery and contraceptive medicine are enhancement technologies.</span></div></div></div></div></div></div><div class="am-node-wrap"><div class="am-claim am-implicit" role="treeitem" tabindex="-1" aria-level="2" aria-selected="false" data-num="2.2" data-implicit="1"><span class="am-badge" aria-hidden="true">2.2</span><span class="am-text">Medical researchers should only pursue technologies that serve the purposes of medicine.</span></div></div></div></div></div></div><svg class="am-links" aria-hidden="true" focusable="false"></svg></div></div><p class="visually-hidden" id="fig-enhancement-desc">Conclusion (1.1): ‘Medical researchers should not pursue enhancement technology.’ It is supported by one reason. A reason supports the conclusion, containing claims 2.1 ‘Enhancement technology goes beyond the purpose of medicine.’ and 2.2 (implicit) ‘Medical researchers should only pursue technologies that serve the purposes of medicine.’ An objection objects to claim 2.1, containing claims 3.1 ‘Plastic surgery and contraceptive medicine do not go beyond the purposes of medicine.’ and 3.2 (implicit) ‘Plastic surgery and contraceptive medicine are enhancement technologies.’</p></div><figcaption><p>The reason the author rejects, with the author’s objection attached to Claim 2.1.</p><p><a href="/app/?src=%2Fmaps%2Fenhancement-technology.mup">Open this map in the editor</a> <a href="/maps/enhancement-technology.mup" download>Download it</a></p></figcaption></figure>
+			<!-- /argmap:enhancement -->
+		</div>
+
+		<div class="steps">
+			<fieldset>
+				<legend><h2>How to draw it</h2></legend>
+				<ol>
+					<li><input type="radio" name="step" id="step-1" hidden data-adds="1.1"><label for="step-1"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M3.8 16.2l.85-3.35 8.05-8.05a1.75 1.75 0 012.5 2.5L7.15 15.35z"/><path d="M11.4 6.1l2.5 2.5"/></svg><kbd>Space</kbd></span> <span>edits a claim. Start with the conclusion.</span></label></li>
+					<li><input type="radio" name="step" id="step-2" hidden data-adds="2.1"><label for="step-2"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="6.4" y="2.6" width="7.2" height="4.2" rx="1.2"/><path class="sup" d="M10 6.8v2.4"/><path class="sup" d="M4.4 14.6v-.7q0-2.7 2.7-2.7h5.8q2.7 0 2.7 2.7v.7"/></svg><kbd>Enter</kbd></span> <span>adds a reason, in a round green bracket.</span></label></li>
+					<li><input type="radio" name="step" id="step-3" hidden data-adds="2.2"><label for="step-3"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="2.75" y="7.9" width="6" height="4.4" rx="1.2"/><rect x="11.25" y="7.9" width="6" height="4.4" rx="1.2"/><path d="M8.75 10.1h2.5" stroke-dasharray="1.8 1.6"/></svg><kbd>Tab</kbd></span> <span>adds a co-premise, a second claim that the reason needs.</span></label></li>
+					<li><input type="radio" name="step" id="step-4" hidden data-dashes="2.2"><label for="step-4"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="2.9" y="5.9" width="14.2" height="8.2" rx="2" stroke-dasharray="3.2 2.4"/></svg><kbd>T</kbd></span> <span>marks a claim that the author left unsaid.</span></label></li>
+					<li><input type="radio" name="step" id="step-5" hidden data-adds="3.1"><label for="step-5"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="6.4" y="2.6" width="7.2" height="4.2" rx="1.2"/><path class="opp" d="M10 6.8v2.4"/><path class="opp" d="M4.4 14.6v-3.4h11.2v3.4"/></svg><kbd data-mac="⌥O">Alt+O</kbd></span> <span>adds an objection, in a square red bracket.</span></label></li>
+					<li><input type="radio" name="step" id="step-6" hidden data-adds="3.2" data-dashes="3.2"><label for="step-6"><span><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="2.75" y="7.9" width="6" height="4.4" rx="1.2"/><rect x="11.25" y="7.9" width="6" height="4.4" rx="1.2"/><path d="M8.75 10.1h2.5" stroke-dasharray="1.8 1.6"/></svg><svg class="tool" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><rect x="2.9" y="5.9" width="14.2" height="8.2" rx="2" stroke-dasharray="3.2 2.4"/></svg><kbd>Tab</kbd> <kbd>T</kbd></span> <span>add the objection’s own unsaid claim.</span></label></li>
+				</ol>
+			</fieldset>
+			<p class="how">Choose a step to see the map at that point.</p>
 		</div>
 	</section>
 
-	<hr class="divider">
-
-	<section>
-		<p class="eyebrow">What Because is for</p>
-		<h2>See the shape of an argument</h2>
-		<div class="prose">
-			<p>Because is argument mapping software: an editor for
-			<strong>argument maps</strong>, also called argument visualizations or
-			argument diagrams, which display the logic of an argument. An argument
-			map lays out a conclusion, the reasons offered for it, and the
-			objections raised against it, so you can organize and navigate complex
-			reasoning at a glance. Making the structure of an argument explicit encourages clearly
-			articulated reasoning, and it makes intricate arguments far easier to
-			discuss, evaluate, and teach.</p>
-		</div>
-
-		<!-- The swatches are real maps of one running argument, rendered by
-		     figures/build.mjs from figures/maps/legend-*.json. -->
-		<div class="legend">
-			<div class="legend-card">
-				<!-- argmap:legend-reason -->
-				<div class="argmap-inline" data-argmap="legend-reason" aria-hidden="true"><div class="fig-scroller"><div class="argmap am-inert" role="tree" aria-roledescription="argument map" aria-label="Argument map" style="--claim-max-ch:15"><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="1" data-num="1.1"><span class="am-text">Lying is wrong.</span></div><div class="am-groups" role="group"><div class="am-group am-supporting" data-group-type="supporting" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="2" data-num="2.1"><span class="am-text">Lying is manipulative.</span></div></div><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="2" data-num="2.2"><span class="am-text">Manipulating people is wrong.</span></div></div></div></div></div></div><svg class="am-links" aria-hidden="true" focusable="false"></svg></div></div></div>
-				<!-- /argmap:legend-reason -->
-				<h3>Green brackets</h3>
-				<p>Group <strong>supporting reasons</strong> — co-premises that work together.</p>
+	<section class="facts" id="about">
+		<h2>About the editor</h2>
+		<dl>
+			<div>
+				<dt>Learning to map</dt>
+				<dd><a href="https://philmaps.com/basics/">PhilMaps</a> has lessons that start from the beginning, and arguments to practice on.</dd>
 			</div>
-			<div class="legend-card">
-				<!-- argmap:legend-objection -->
-				<div class="argmap-inline" data-argmap="legend-objection" aria-hidden="true"><div class="fig-scroller"><div class="argmap am-inert" role="tree" aria-roledescription="argument map" aria-label="Argument map" style="--claim-max-ch:15"><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="1" data-num="1.1"><span class="am-text">Lying is wrong.</span></div><div class="am-groups" role="group"><div class="am-group am-opposing" data-group-type="opposing" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="2" data-num="2.1"><span class="am-text">Lying can make you rich.</span></div></div></div></div></div></div><svg class="am-links" aria-hidden="true" focusable="false"></svg></div></div></div>
-				<!-- /argmap:legend-objection -->
-				<h3>Red brackets</h3>
-				<p>Mark <strong>objections</strong> raised against a claim.</p>
+			<div>
+				<dt>Where maps are kept</dt>
+				<dd>On your own computer, or in your own Google Drive or OneDrive. They are never sent to us.</dd>
 			</div>
-			<div class="legend-card">
-				<!-- argmap:legend-implicit -->
-				<div class="argmap-inline" data-argmap="legend-implicit" aria-hidden="true"><div class="fig-scroller"><div class="argmap am-inert" role="tree" aria-roledescription="argument map" aria-label="Argument map" style="--claim-max-ch:15"><div class="am-node-wrap"><div class="am-claim" role="treeitem" aria-level="1" data-num="1.1"><span class="am-text">Lying is wrong.</span></div><div class="am-groups" role="group"><div class="am-group am-supporting" data-group-type="supporting" data-strength="normal"><div class="am-bracket" aria-hidden="true"><span class="am-stem" aria-hidden="true"></span></div><div class="am-claims"><div class="am-node-wrap"><div class="am-claim am-implicit" role="treeitem" aria-level="2" data-num="2.1" data-implicit="1"><span class="am-text">Manipulating people is wrong.</span></div></div></div></div></div></div><svg class="am-links" aria-hidden="true" focusable="false"></svg></div></div></div>
-				<!-- /argmap:legend-implicit -->
-				<h3>Dashed borders</h3>
-				<p>Mark <strong>implicit claims</strong> the author left unstated.</p>
+			<div>
+				<dt>MindMup files</dt>
+				<dd>Because opens and saves MindMup’s .mup files, and draws them with the engine MindMup used, so old maps open unchanged.</dd>
 			</div>
-		</div>
-	</section>
-
-	<section>
-		<p class="eyebrow">What you can do with it</p>
-		<h2>An editor, not an account</h2>
-		<div class="features">
-			<div class="feature">
-				<div class="icon">
-					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
-				</div>
-				<h3>Create &amp; edit</h3>
-				<p>Build argument maps with keyboard-first controls, then save them as
-				<code>.mup</code> files on your device or in Google&nbsp;Drive.</p>
+			<div>
+				<dt>Paper and other documents</dt>
+				<dd>A map prints on one page, or saves as a PDF. A claim pasted into a document arrives as an outline, with everything beneath it.</dd>
 			</div>
-			<div class="feature">
-				<div class="icon">
-					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h6l2 2h4a2 2 0 0 1 2 2v3"/><path d="M20 13v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5"/><path d="M12 17v-6m0 0-2.5 2.5M12 11l2.5 2.5"/></svg>
-				</div>
-				<h3>Open MindMup maps</h3>
-				<p>Open existing MindMup argument maps unchanged — Because renders them
-				with the same engine MindMup used.</p>
+			<div>
+				<dt>Keyboard and screen readers</dt>
+				<dd>Every command can be reached without a mouse, and <kbd>?</kbd> lists the keys. The <a href="/accessibility">accessibility statement</a> goes through each WCAG 2.2 criterion.</dd>
 			</div>
-			<div class="feature">
-				<div class="icon">
-					<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M8 17h8v4H8z"/></svg>
-				</div>
-				<h3>Print &amp; export PDF</h3>
-				<p>Print maps or save them as PDF for handouts and feedback.</p>
+			<div>
+				<dt>Cost and privacy</dt>
+				<dd>Free, with no accounts and no ads. Anonymous usage statistics help us improve it, and the <a href="/privacy">privacy policy</a> says exactly what they contain.</dd>
 			</div>
-		</div>
-	</section>
-
-	<section id="about">
-		<p class="eyebrow">Where it comes from</p>
-		<div class="about">
-			<p class="lead">Because was built for teaching philosophy and critical thinking,
-			in the tradition of the argument-visualization materials at
-			<a href="https://philmaps.com">philmaps.com</a>, after the retirement of
-			the MindMup argument-visualization service.</p>
-			<p>It is free to use and has no accounts and no ads. Anonymous usage
-			statistics help us improve it — your map content is never collected
-			(see the <a href="/privacy">privacy policy</a>).</p>
-		</div>
+			<div>
+				<dt>Where it comes from</dt>
+				<dd>Because was built for teaching philosophy and critical thinking, in the tradition of the argument-visualization materials at <a href="https://philmaps.com">philmaps.com</a>, after the retirement of the MindMup argument-visualization <span class="end">service.<svg aria-hidden="true" viewBox="0 0 12 11" width="12" height="11"><circle cx="2" cy="2" r="1.6"/><circle cx="10" cy="2" r="1.6"/><circle cx="6" cy="9" r="1.6"/></svg></span></dd>
+			</div>
+		</dl>
 	</section>
 </main>
 
-<footer>
-	<div class="foot-inner">
-		<span class="brand">
-			<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><rect x="7" y="2" width="10" height="6" rx="1.5" fill="#fff" stroke="#707070"/><path d="M12 8v3" stroke="#339966" stroke-width="2"/><path d="M3 12h18M3 12q0 2.5 2.5 2.5M21 12q0 2.5-2.5 2.5" stroke="#339966" stroke-width="2" fill="none"/><rect x="2" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070"/><rect x="14" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070" stroke-dasharray="2.5,1.6"/></svg>
-		</span>
+<footer class="site-foot">
+	<div class="site-foot-inner">
 		<a href="/app/">Open the editor</a>
 		<a href="/privacy">Privacy policy</a>
 		<a href="/terms">Terms of service</a>
 		<a href="/accessibility">Accessibility</a>
-		<span class="foot-copy">© 2026 <a href="https://www.disagreewisely.org">Disagree Wisely, Inc.</a> · <a href="mailto:info@disagreewisely.org">info@disagreewisely.org</a></span>
+		<span class="who">© 2026 <a href="https://www.disagreewisely.org">Disagree Wisely, Inc.</a>, <a href="mailto:info@disagreewisely.org">info@disagreewisely.org</a></span>
 	</div>
 </footer>
-<script>
-	// scroll-reveal for below-the-fold sections; skipped for reduced
-	// motion, and nothing is ever hidden if this script doesn't run
-	(() => {
-		if (!('IntersectionObserver' in window) ||
-			matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const io = new IntersectionObserver((entries) => {
-			for (const e of entries) {
-				if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-			}
-		}, { rootMargin: '0px 0px -8% 0px' });
-		document.querySelectorAll('main > section:not(.hero)').forEach((s) => {
-			s.classList.add('will-reveal');
-			io.observe(s);
-		});
-	})();
-</script>
-<script type="module" src="js/argmap.js"></script>
+</div>
+<script type="module" src="js/home.js"></script>
 <script type="module">
 	// same GA4 stream as the editor (measurement id lives in one place);
 	// on this static page it only sends the page_view

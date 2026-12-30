@@ -1,0 +1,28 @@
+{
+	"id": "enhancement",
+	"title": "enhancement-technology.mup",
+	"root": {
+		"text": "Medical researchers should not pursue enhancement technology.",
+		"groups": [
+			{
+				"type": "supporting",
+				"claims": [
+					{
+						"text": "Enhancement technology goes beyond the purpose of medicine.",
+						"groups": [
+							{
+								"type": "opposing",
+								"claims": [
+									{ "text": "Plastic surgery and contraceptive medicine do not go beyond the purposes of medicine." },
+									{ "text": "Plastic surgery and contraceptive medicine are enhancement technologies.", "implicit": true }
+								]
+							}
+						]
+					},
+					{ "text": "Medical researchers should only pursue technologies that serve the purposes of medicine.", "implicit": true }
+				]
+			}
+		]
+	},
+	"options": { "numbered": true, "claimMaxCh": 20 }
+}

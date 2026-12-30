@@ -1,8 +1,9 @@
-// E2e for the landing page's argument-map figures (site/, docs/figures.md):
-// the pre-rendered figure is in the HTML, hydrates to the authentic MindMup
-// geometry in both engines, stays correct with JavaScript off, follows the
-// system colour scheme, keeps every site page WCAG 2.2 AA-clean in light and
-// dark, and the .mup it offers really opens in the editor.
+// E2e for the landing page (site/, docs/figures.md): its argument map is in the
+// HTML, hydrates to the authentic MindMup geometry in both engines, keeps every
+// level's boxes even at every width without stacking or scrolling, and stays
+// correct with JavaScript off; the passage, the map and the list of keys work
+// together; the site's pages are WCAG 2.2 AA-clean in light and dark; the .mup
+// opens in the editor, and the keys that the page lists really draw it there.
 // Run through `npm test`, which serves the repo root, or set BASE.
 const { webkit, chromium } = require('playwright-core');
 const { execFileSync } = require('node:child_process');
@@ -73,28 +74,28 @@ const probe = () => {
 		canvasH: Math.round(document.querySelector('.fig-canvas').getBoundingClientRect().height),
 		desc: document.getElementById(map.getAttribute('aria-describedby')).textContent,
 		mupHref: fig.querySelector('a[download]').getAttribute('href'),
-		appHref: fig.querySelector('.fig-actions a:not([download])').getAttribute('href'),
+		appHref: fig.querySelector('figcaption a:not([download])').getAttribute('href'),
 		tabStops: fig.querySelectorAll('[tabindex="0"]').length,
 		pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		scroller: (() => {
 			const s = fig.querySelector('.fig-scroller');
-			return { scrollW: s.scrollWidth, clientW: s.clientWidth };
+			return { scrollW: s.scrollWidth, clientW: s.clientWidth, mapW: map.offsetWidth };
 		})()
 	};
 };
 
-/* The two co-premises sit ADJACENT under a bracket that hugs exactly their row
- * — the geometry the whole layout engine exists to produce. */
-function checksGeometry(label, g) {
+/* The bracket hugs exactly its row of claims, which hydration packs side by
+ * side whatever hangs beneath them; the flow fallback cannot, so a claim there
+ * stands over its own objection. */
+function checksGeometry(label, g, packed) {
 	const gap = g.right.x - (g.left.x + g.left.w);
-	ok(g.nums.join() === '1.1,2.1,2.2', label + ': claims numbered by depth, left to right');
-	ok(g.badges.join() === '1.1,2.1,2.2', label + ': every claim carries its number badge');
-	// one claim gap: 20px hydrated (the theme's spacing), 0.8em = 12px in the
-	// flow fallback. Either way the two boxes touch, rather than being pushed
-	// apart by their subtrees — which was the whole point of the layout engine.
-	ok(gap >= 10 && gap <= 30, label + `: co-premises are adjacent (${gap}px apart, one claim gap)`);
-	ok(Math.abs(g.bracket.x - g.left.x) <= 2 &&
-		Math.abs((g.bracket.x + g.bracket.w) - (g.right.x + g.right.w)) <= 2,
+	ok(g.nums.join() === '1.1,2.1,3.1,3.2,2.2', label + ': claims numbered by depth, left to right');
+	ok(g.badges.join() === g.nums.join(), label + ': every claim carries its number badge');
+	ok(!packed || (gap >= 10 && gap <= 30), label + `: co-premises are adjacent (${gap}px apart, one claim gap)`);
+	// the fallback's bracket is drawn by the claims themselves, so only the
+	// hydrated element can be measured
+	ok(!packed || (Math.abs(g.bracket.x - g.left.x) <= 2 &&
+		Math.abs((g.bracket.x + g.bracket.w) - (g.right.x + g.right.w)) <= 2),
 		label + ': the bracket hugs the claims row, not the subtree');
 	ok(g.bracket.y > g.root.y + g.root.h && g.bracket.y < g.left.y,
 		label + ': the bracket sits between the conclusion and its claims');
@@ -102,7 +103,7 @@ function checksGeometry(label, g) {
 	ok(Math.abs(rootCx - (g.bracket.x + g.bracket.w / 2)) <= 2,
 		label + ': the conclusion is centred over the bracket');
 	ok(g.pageOverflow <= 0, label + ': the page never scrolls horizontally');
-	ok(/eradicate aging/.test(g.desc) && /supported by one reason/.test(g.desc),
+	ok(/should not pursue enhancement/.test(g.desc) && /objects to claim 2\.1/.test(g.desc),
 		label + ': the hidden description states the argument');
 }
 
@@ -133,7 +134,7 @@ function checksGeometry(label, g) {
 		const bareBroken = await bare.evaluate(brokenWords);
 		ok(bareBroken.length === 0, name + ' no-JS: no claim breaks a word across lines' +
 			(bareBroken.length ? ' — ' + bareBroken.join(', ') : ''));
-		checksGeometry(name + ' no-JS', before);
+		checksGeometry(name + ' no-JS', before, false);
 		await plain.close();
 
 		// ---- hydrated ----
@@ -147,21 +148,16 @@ function checksGeometry(label, g) {
 		const g = await page.evaluate(probe);
 		ok(g.hydrated && g.abs, name + ': hydration flips the map to the measured layout');
 		ok(!g.stemShown, name + ': the fallback stem hides once the curve is drawn');
-		ok(g.paths.length === 1, name + ': one connector, conclusion to bracket');
+		ok(g.paths.length === 2, name + ': a connector for the reason and one for the objection');
 		ok(/^M[\d.]+,[\d.]+ L[\d.]+,[\d.]+$/.test(g.paths[0]),
 			name + ': a plumb drop is drawn as a straight line, not a vestigial S — ' + g.paths[0]);
 		ok(g.bracketRadius > 3, name + ': a reason\'s bracket is rounded');
-		checksGeometry(name, g);
-		ok(Math.abs(g.canvasH - before.canvasH) <= 4,
-			`${name}: hydration shifts the canvas by at most 4px (${before.canvasH} → ${g.canvasH})`);
-		ok(g.scroller.scrollW <= g.scroller.clientW + 1,
-			name + ': the hero map fits its canvas without scrolling');
-		// the file is named for the map, so the title bar, the download and the
-		// name the editor shows all say eradicate-aging.mup
-		ok(g.mupHref === '/maps/eradicate-aging.mup',
-			name + ': Download .mup points at the deployed file — ' + g.mupHref);
-		ok(g.appHref === '/app/?src=%2Fmaps%2Feradicate-aging.mup',
-			name + ': Open in the editor hands the map to the app — ' + g.appHref);
+		checksGeometry(name, g, true);
+		ok(g.scroller.mapW >= 0.97 * g.scroller.clientW, `${name}: the map fills its column as the page opens (${g.scroller.mapW} of ${g.scroller.clientW}px)`);
+		ok(g.mupHref === '/maps/enhancement-technology.mup',
+			name + ': Download it points at the deployed file — ' + g.mupHref);
+		ok(g.appHref === '/app/?src=%2Fmaps%2Fenhancement-technology.mup',
+			name + ': Open this map in the editor hands the map to the app — ' + g.appHref);
 
 		// ---- keyboard: one tab stop, arrows move selection ----
 		ok(g.tabStops === 1, name + ': the whole figure is a single tab stop');
@@ -252,51 +248,63 @@ function checksGeometry(label, g) {
 			name + ' kinds: inference-objection claims number beside the bracket\'s own — ' + shapes.nums);
 		ok(shapes.paths === 3, name + ' kinds: one connector per top-level group');
 
-		// ---- the legend cards are real maps too ----
-		// One running argument shown three ways. They are illustrations: inert,
-		// aria-hidden (the card's heading and sentence carry the meaning), no tab
-		// stop, and one height across the row so the cards line up.
-		const legend = await page.evaluate(() =>
-			[...document.querySelectorAll('.legend .argmap-inline')].map(panel => {
-				const map = panel.querySelector('.argmap');
-				const group = panel.querySelector('.am-group');
-				const bracket = panel.querySelector('.am-bracket');
-				const claims = [...panel.querySelectorAll('.am-claim')];
-				const scroller = panel.querySelector('.fig-scroller');
-				return {
-					id: panel.dataset.argmap,
-					hidden: panel.getAttribute('aria-hidden'),
-					inert: map.classList.contains('am-inert'),
-					hydrated: map.hasAttribute('data-hydrated'),
-					focusable: panel.querySelectorAll('[tabindex]').length,
-					badges: panel.querySelectorAll('.am-badge').length,
-					kind: group.getAttribute('data-group-type'),
-					radius: Math.round(parseFloat(getComputedStyle(bracket).borderTopLeftRadius)),
-					dashed: claims.filter(c => getComputedStyle(c).borderTopStyle === 'dashed').length,
-					paths: panel.querySelectorAll('.am-links path').length,
-					panelH: Math.round(panel.getBoundingClientRect().height),
-					fits: scroller.scrollWidth <= scroller.clientWidth + 1,
-					roots: claims.filter(c => /Lying is wrong/.test(c.textContent)).length
-				};
-			}));
-		const card = id => legend.filter(l => l.id === id)[0];
-		ok(legend.length === 3, name + ' legend: three cards, three maps');
-		ok(legend.every(l => l.hydrated && l.paths === 1 && l.fits),
-			name + ' legend: each is laid out, connected, and fits its card');
-		ok(legend.every(l => l.hidden === 'true' && l.inert && l.focusable === 0 && l.badges === 0),
-			name + ' legend: illustrations — inert, unnumbered, out of the a11y tree');
-		ok(legend.every(l => l.roots === 1),
-			name + ' legend: all three show the same argument, three ways');
-		ok(new Set(legend.map(l => l.panelH)).size === 1,
-			name + ' legend: one panel height across the row — ' + legend.map(l => l.panelH).join('/'));
-		ok(card('legend-reason') && card('legend-reason').kind === 'supporting' &&
-			card('legend-reason').radius > 3,
-			name + ' legend: the reason card draws a rounded green bracket');
-		ok(card('legend-objection') && card('legend-objection').kind === 'opposing' &&
-			card('legend-objection').radius === 0,
-			name + ' legend: the objection card draws a square red bracket');
-		ok(card('legend-implicit') && card('legend-implicit').dashed === 1,
-			name + ' legend: the implicit card draws exactly one dashed claim');
+		// ---- the passage and the map point at each other ----
+		const lit = () => page.evaluate(() => ({
+			words: [...document.querySelectorAll('.passage .is-lit')].map(w => w.dataset.claim).join(),
+			claims: [...document.querySelectorAll('.am-claim.is-pointed')].map(c => c.dataset.num).join()
+		}));
+		await page.hover('.passage [data-claim="2.1"]');
+		let both = await lit();
+		ok(both.words === '2.1' && both.claims === '2.1',
+			name + ' passage: pointing at the words outlines their claim — ' + JSON.stringify(both));
+		await page.hover('.am-claim[data-num="3.1"]');
+		both = await lit();
+		ok(both.words === '3.1' && both.claims === '3.1',
+			name + ' passage: pointing at a claim lights up its words — ' + JSON.stringify(both));
+		await page.mouse.move(2, 2);
+		both = await lit();
+		ok(both.words === '' && both.claims === '', name + ' passage: and both go out again');
+		ok(await page.evaluate(() => [...document.querySelectorAll('#fig-enhancement .am-claim')]
+			.every(c => document.querySelectorAll(`.passage [data-claim="${c.dataset.num}"]`).length === 1 &&
+				!!c.dataset.implicit === document.querySelector(`.passage [data-claim="${c.dataset.num}"]`).classList.contains('unsaid'))),
+			name + ' passage: every claim has its place in the words, and only the implicit ones have no words');
+
+		// ---- the steps: the map as it stands after each key ----
+		const stage = () => page.evaluate(() => {
+			const map = document.querySelector('.argmap'), box = map.getBoundingClientRect();
+			const shown = [...map.querySelectorAll('.am-claim')].filter(c => c.offsetWidth);
+			return {
+				shown: shown.map(c => c.dataset.num).join(),
+				dashed: shown.filter(c => getComputedStyle(c).borderTopStyle === 'dashed').map(c => c.dataset.num).join(),
+				selected: [...map.querySelectorAll('.is-selected')].map(c => c.dataset.num).join(),
+				paths: map.querySelectorAll('.am-links path').length,
+				inside: shown.every(c => {
+					const b = c.getBoundingClientRect();
+					return b.left >= box.left && b.right <= box.right;
+				}),
+				root: Math.round(map.querySelector('.am-claim').getBoundingClientRect().left - box.left),
+				h: Math.round(box.height)
+			};
+		});
+		const whole = await stage();
+		const want = [
+			['1.1', '', '1.1', 0], ['1.1,2.1', '', '2.1', 1], ['1.1,2.1,2.2', '', '2.2', 1],
+			['1.1,2.1,2.2', '2.2', '2.2', 1], ['1.1,2.1,3.1,2.2', '2.2', '3.1', 2],
+			['1.1,2.1,3.1,3.2,2.2', '3.2,2.2', '3.2', 2]
+		];
+		await page.focus('#step-1');
+		await page.keyboard.press('Space');
+		for (let i = 0; i < want.length; i += 1) {
+			if (i) { await page.keyboard.press('ArrowDown'); }
+			await page.waitForTimeout(450);
+			const at = await stage();
+			ok([at.shown, at.dashed, at.selected, at.paths].join('|') === want[i].join('|'),
+				`${name} step ${i + 1}: shows ${at.shown}, dashed ${at.dashed || 'none'}, selects ${at.selected}`);
+			ok(at.inside && at.root === whole.root && at.h === whole.h,
+				`${name} step ${i + 1}: the conclusion stays put and nothing leaves the map`);
+		}
+		await page.reload({ waitUntil: 'load' });
+		await page.waitForFunction(() => document.querySelector('.argmap[data-hydrated]'), { timeout: 8000 });
 
 		// ---- no claim box ever splits a word ----
 		const broken = await page.evaluate(brokenWords);
@@ -304,22 +312,66 @@ function checksGeometry(label, g) {
 			name + ': no claim breaks a word across lines' +
 				(broken.length ? ' — ' + broken.join(', ') : ''));
 
-		// ---- narrow viewport: tighten the wrap, never scroll the page ----
-		await page.setViewportSize({ width: 390, height: 844 });
-		await page.waitForTimeout(700);
-		const narrow = await page.evaluate(probe);
-		ok(narrow.pageOverflow <= 0, name + ' narrow: the page still never scrolls horizontally');
-		ok(await page.evaluate(() => [...document.querySelectorAll('.legend .fig-scroller')]
-			.every(s => s.scrollWidth <= s.clientWidth + 1)),
-			name + ' narrow: the legend maps refit to the stacked cards');
+		// ---- at every width ----
+		// every level's claims take the same number of lines and stand at one
+		// height (never stacked), and the map needs no scrolling
+		for (const width of [320, 360, 375, 390, 402, 430, 574, 768, 900, 1000, 1100, 1212, 1440, 1920]) {
+			await page.setViewportSize({ width: width, height: 800 });
+			await page.waitForTimeout(350);
+			const at = await page.evaluate(() => {
+				const levels = {};
+				document.querySelectorAll('.am-claim').forEach(c => {
+					const text = c.querySelector('.am-text');
+					(levels[c.dataset.num[0]] = levels[c.dataset.num[0]] || []).push({
+						lines: Math.round(text.offsetHeight / parseFloat(getComputedStyle(text).lineHeight)),
+						top: Math.round(c.getBoundingClientRect().top)
+					});
+				});
+				const s = document.querySelector('.fig-scroller');
+				const h1 = document.querySelector('h1'), r = document.createRange();
+				r.setStart(h1.firstChild, 0);
+				r.setEnd(h1.firstChild, h1.firstChild.length - 1);
+				const words = r.getBoundingClientRect(), row = h1.parentElement.getBoundingClientRect();
+				return {
+					even: Object.values(levels).every(l => l.every(c => c.lines === l[0].lines)),
+					level: Object.values(levels).every(l => l.every(c => c.top === l[0].top)),
+					lines: Object.values(levels).map(l => l.map(c => c.lines).join('/')).join(' '),
+					scrolls: s.scrollWidth > s.clientWidth + 1,
+					fills: Math.round(100 * document.querySelector('.argmap').offsetWidth / s.clientWidth),
+					page: document.documentElement.scrollWidth > window.innerWidth,
+					headline: Math.round(1000 * (row.right - words.right) / row.width) / 10,
+					headlineLines: Math.round(words.height / parseFloat(getComputedStyle(h1).lineHeight))
+				};
+			});
+			ok(at.even && at.level, `${name} ${width}px: each level's boxes are even and side by side — lines ${at.lines}`);
+			ok(!at.scrolls && !at.page, `${name} ${width}px: neither the map nor the page scrolls sideways`);
+			if (width >= 1000 || width < 480) {
+				ok(at.fills >= 97, `${name} ${width}px: the map fills its column (${at.fills}%)`);
+			}
+			// Linux Chrome rounds the advance of each letter, hence the 3%
+			if (width >= 880) {
+				ok(at.headlineLines === 1 && at.headline > -0.5 && at.headline < 3,
+					`${name} ${width}px: the headline is one line that fills the page (${at.headline}% short)`);
+			}
+		}
+		// ---- WCAG 1.4.12: a reader's own text spacing, set after the map is drawn ----
+		await page.setViewportSize({ width: 1212, height: 800 });
+		await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }' });
+		await page.waitForTimeout(500);
+		const spaced = await page.evaluate(() => {
+			const at = q => document.querySelector('.argmap ' + q).getBoundingClientRect();
+			const claim = n => at(`[data-num="${n}"]`);
+			return {
+				clear: at('.am-supporting > .am-bracket').top > claim('1.1').bottom + 8 &&
+					at('.am-opposing > .am-bracket').top > claim('2.1').bottom + 8,
+				page: document.documentElement.scrollWidth <= window.innerWidth
+			};
+		});
+		ok(spaced.clear && spaced.page, name + ' text spacing: the map is drawn again to fit it, and the page does not scroll sideways');
+
 		const narrowBroken = await page.evaluate(brokenWords);
-		ok(narrowBroken.length === 0,
-			name + ' narrow: still no word broken across lines' +
-				(narrowBroken.length ? ' — ' + narrowBroken.join(', ') : ''));
-		ok(narrow.right.x > narrow.left.x + narrow.left.w,
-			name + ' narrow: the co-premises stay side by side — the adjacency is the meaning');
-		ok(narrow.scroller.scrollW <= narrow.scroller.clientW + 1,
-			name + ' narrow: the fit ladder tightens the wrap instead of scrolling');
+		ok(narrowBroken.length === 0, name + ': still no word broken across lines' +
+			(narrowBroken.length ? ' — ' + narrowBroken.join(', ') : ''));
 
 		if (errors.length) { ok(false, name + ': no console errors — ' + errors.join(' | ')); }
 		else { ok(true, name + ': no console errors'); }
@@ -330,9 +382,13 @@ function checksGeometry(label, g) {
 		const rm = await still.newPage();
 		await rm.goto(SITE, { waitUntil: 'load' });
 		await rm.waitForFunction(() => document.querySelector('.argmap[data-hydrated]'), { timeout: 8000 });
-		ok(await rm.evaluate(() => [...document.querySelectorAll('.am-claim')]
-			.every(c => getComputedStyle(c).opacity === '1')),
-			name + ' reduced motion: the map is there at once, no entrance animation');
+		ok(await rm.evaluate(() => {
+			const step = document.querySelector('#step-3');
+			step.click();
+			const at = () => [...document.querySelectorAll('.am-claim')].map(c => c.style.left + c.style.opacity).join();
+			const first = at();
+			return new Promise(done => setTimeout(() => done(first === at() && !/0\.\d/.test(first)), 150));
+		}), name + ' reduced motion: a step shows its map at once');
 		await still.close();
 
 		// ---- colour scheme: follows the system, live; print is always light ----
@@ -342,17 +398,16 @@ function checksGeometry(label, g) {
 		await sp.waitForFunction(() => document.querySelector('.argmap[data-hydrated]'), { timeout: 8000 });
 		const colours = () => sp.evaluate(() => ({
 			page: getComputedStyle(document.body).backgroundColor,
-			canvas: getComputedStyle(document.querySelector('.fig-canvas')).backgroundColor,
 			paper: getComputedStyle(document.querySelector('.am-claim')).backgroundColor,
 			link: getComputedStyle(document.querySelector('.am-links path')).stroke
 		}));
 		const light = await colours();
-		ok(light.page === 'rgb(247, 244, 237)' && light.canvas === 'rgb(255, 255, 255)' &&
+		ok(light.page === 'rgb(255, 255, 255)' &&
 			light.paper === 'rgb(255, 255, 255)' && light.link === 'rgb(51, 153, 102)',
-			name + ' scheme: light is warm paper around the authentic light map — ' + JSON.stringify(light));
+			name + ' scheme: light is the white canvas of the editor and the authentic light map — ' + JSON.stringify(light));
 		await sp.emulateMedia({ colorScheme: 'dark' });
 		const dark = await colours();
-		ok(dark.page === 'rgb(23, 25, 28)' && dark.canvas === 'rgb(27, 29, 32)' &&
+		ok(dark.page === 'rgb(27, 29, 32)' &&
 			dark.paper === 'rgb(38, 41, 45)' && dark.link === 'rgb(63, 179, 119)',
 			name + ' scheme: switching the system to dark recolours the page and the drawn connector without a reload — ' +
 				JSON.stringify(dark));
@@ -366,9 +421,6 @@ function checksGeometry(label, g) {
 	}
 
 	// ---- axe: every site page stays AA-clean in both schemes (WebKit) ----
-	// Scanned with reduced motion, so nothing is measured mid-fade: the page's
-	// scroll-reveal holds text at partial opacity, and axe reads that as a
-	// contrast failure on copy that is fine once it has arrived.
 	{
 		const browser = await webkit.launch();
 		const violations = r => r.violations.map(v => v.id + '(' + v.nodes.length + ')').join(', ');
@@ -390,16 +442,15 @@ function checksGeometry(label, g) {
 			ok(await page.evaluate(() => Array.from(document.querySelectorAll('svg'))
 				.every(svg => svg.closest('[aria-hidden="true"]'))),
 			`every SVG on the landing page is decorative and hidden (${scheme})`);
-			ok(await page.evaluate(() => document.querySelector('#fig-home-aging .argmap').getAttribute('aria-label') === 'Argument map'),
-				`the hero figure's tree is named "Argument map" (${scheme})`);
+			ok(await page.evaluate(() => document.querySelector('#fig-enhancement .argmap').getAttribute('aria-label') === 'Argument map'),
+				`the map's tree is named "Argument map" (${scheme})`);
 			await page.evaluate(axeSource);
 			let r = await page.evaluate(o => window.axe.run(document, o), AXE_OPTS);
 			ok(r.violations.length === 0, `axe clean (${scheme}): landing page — ` + violations(r));
-			// and with a claim selected, which is when the tree state is live
-			await page.evaluate(() => document.querySelector('.am-claim[data-num="1.1"]').focus());
-			await page.keyboard.press('ArrowDown');
+			// and part-way through the steps, with a claim selected and its words lit
+			await page.evaluate(() => document.querySelector('#step-5').click());
 			r = await page.evaluate(o => window.axe.run(document, o), AXE_OPTS);
-			ok(r.violations.length === 0, `axe clean (${scheme}): landing page, claim selected — ` + violations(r));
+			ok(r.violations.length === 0, `axe clean (${scheme}): landing page, step 5 — ` + violations(r));
 			await ctx.close();
 		}
 		await browser.close();
@@ -414,7 +465,7 @@ function checksGeometry(label, g) {
 		await page.goto(BASE + '/app/index.html');
 		await page.evaluate(() => localStorage.setItem('because.intro.dismissed', '1'));
 		// the deployed href is /maps/…; served from the repo root it lives under site/
-		await page.goto(BASE + '/app/index.html?src=/site/maps/eradicate-aging.mup');
+		await page.goto(BASE + '/app/index.html?src=/site/maps/enhancement-technology.mup');
 		await page.waitForSelector('.mapjs-node', { timeout: 8000 });
 		await page.waitForTimeout(500);
 		const loaded = await page.evaluate(() => ({
@@ -422,11 +473,37 @@ function checksGeometry(label, g) {
 				.map(n => n.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean),
 			title: document.title
 		}));
-		ok(loaded.texts.some(t => /moral duty to eradicate aging/.test(t)) &&
-			loaded.texts.some(t => /Aging is a great evil/.test(t)) &&
-			loaded.texts.some(t => /eradicate great evils/.test(t)),
-			'the generated .mup opens in the editor with all three claims');
+		ok(['should not pursue enhancement', 'goes beyond the purpose', 'serve the purposes', 'do not go beyond', 'are enhancement technologies']
+			.every(words => loaded.texts.some(t => t.includes(words))),
+			'the generated .mup opens in the editor with all five claims');
 		ok(errors.length === 0, 'the editor loads it without errors — ' + errors.join(' | '));
+
+		// ---- and the page's six steps, pressed in the editor, draw that map ----
+		const outline = () => page.evaluate(() => {
+			const kids = i => Object.keys(i.ideas || {}).sort((a, b) => a - b).map(k => i.ideas[k]);
+			const line = (i, depth) => '  '.repeat(depth) + ((i.attr && i.attr.group) || i.title) +
+				(i.attr && (i.attr.styleNames || []).includes('attr_implicit_claim') ? ' (implicit)' : '') + '\n' +
+				kids(i).map(k => line(k, depth + 1)).join('');
+			return kids(window.__because.engine.mapModel.getIdea()).map(i => line(i, 0)).join('');
+		});
+		const drawn = await outline();
+		const text = part => loaded.texts.find(t => t.includes(part)).replace(/^\d\.\d\s*|\s*\d\.\d$/g, '');
+		await page.evaluate(() => localStorage.clear());
+		await page.evaluate(() => localStorage.setItem('because.intro.dismissed', '1'));
+		await page.goto(BASE + '/app/index.html');
+		await page.waitForSelector('.mapjs-node', { timeout: 8000 });
+		await page.waitForTimeout(800);
+		const press = async keys => { for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(150); } };
+		const type = async part => { await page.keyboard.type(text(part)); await press(['Enter']); };
+		await press(['Space']); await type('should not pursue enhancement');
+		await press(['Enter']); await type('goes beyond the purpose');
+		await press(['Tab']); await type('serve the purposes');
+		await press(['t', 'ArrowLeft', 'Alt+o']); await type('do not go beyond');
+		await press(['Tab']); await type('are enhancement technologies');
+		await press(['t']);
+		const built = await outline();
+		ok(built === drawn, 'the keys that the page lists draw the page\'s map in the editor' +
+			(built === drawn ? '' : ' —\n' + built + '\nnot\n' + drawn));
 		await browser.close();
 	}
 

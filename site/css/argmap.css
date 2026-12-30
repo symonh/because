@@ -1,6 +1,6 @@
 /*
- * site/css/argmap.css — the argument-map figures on the landing page: the frame
- * (.fig and its two bars) and the canvas interior (.argmap, .am-*).
+ * site/css/argmap.css — the argument-map figures: the scroller (.fig-*) and
+ * the map inside it (.argmap, .am-*).
  *
  * Authentic MindMup argument-mapping grammar (app/js/themes.js argMappingSimple
  * + app/css/argmap.css) in the editor's light palette, or its dark-mode mapping
@@ -31,28 +31,10 @@
  * nothing else, so there is zero layout shift.
  */
 
-/* Map text is the editor's own Noto Sans, loaded from the app's copy — the
- * relative path resolves to /app/fonts/ both from the deployed /css/ and from
- * /site/css/ on a server rooted at the repo (as the test suites are). */
-@font-face {
-	font-family: 'NotoSans';
-	src: url('../../app/fonts/NotoSans-400.woff2') format('woff2');
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-@font-face {
-	font-family: 'NotoSans';
-	src: url('../../app/fonts/NotoSans-700.woff2') format('woff2');
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
 /* ------------------------------------------------------------------ tokens */
-/* On :root, not on .fig, because a map is not always framed: the legend cards
- * use bare inline maps. Every name is --am-* namespaced, so nothing here can
- * collide with the page's own variables. */
+/* On :root and --am-* namespaced, so that nothing here can collide with the
+ * page's own variables. Map text is the editor's Noto Sans, which site.css
+ * loads. */
 :root {
 	/* map content — the authentic theme as the editor draws it in light mode:
 	   node paper, ink, border and shadow from argMappingSimple, canvas from
@@ -71,21 +53,8 @@
 	--am-badge: #0b6aa0;
 	--am-shadow: 2px 2px 2px rgba(7, 7, 7, 0.3);
 	--am-canvas: #ffffff;
-	--am-grid-dot: rgba(60, 45, 20, 0.07);
-
-	/* the frame around it — the site's own surfaces (css/site.css) */
-	--am-frame: #fdfbf7;
-	--am-frame-line: #e6e0d4;
-	--am-frame-line-strong: #d4ccbc;
-	--am-frame-shadow: 0 30px 60px -32px rgba(70, 55, 30, 0.32);
-	--am-chrome: #f3efe7;
-	--am-chrome-line: #e6e0d4;
-	--am-chrome-ink: #3b3731;
-	--am-muted: #696257;
-	--am-accent: #16749f;
-	--am-radius: 14px;
+	--am-scroll: #c6cbd1;
 	--am-font-map: 'NotoSans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-	--am-font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 @media screen and (prefers-color-scheme: dark) {
 	:root {
@@ -101,18 +70,7 @@
 		--am-select: #22aae0;
 		--am-shadow: 2px 2px 3px rgba(0, 0, 0, 0.45);
 		--am-canvas: #1b1d20;
-		--am-grid-dot: rgba(255, 255, 255, 0.05);
-
-		--am-frame: #212429;
-		--am-frame-line: #2f343a;
-		--am-frame-line-strong: #3d4248;
-		--am-frame-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.75),
-		                   0 0 0 1px rgba(255, 255, 255, 0.02) inset;
-		--am-chrome: #24272b;
-		--am-chrome-line: #34383d;
-		--am-chrome-ink: #c3c8cd;
-		--am-muted: #9aa1a8;
-		--am-accent: #5cc8f2;
+		--am-scroll: #525961;
 	}
 }
 .argmap {
@@ -128,111 +86,20 @@
 	--am-w-weak: 1.5px;
 }
 
-/* ------------------------------------------------- a map without a frame */
-/* Used where a map is an illustration rather than a figure — the legend cards.
- * The canvas treatment, tighter, no bars, and aria-hidden in the markup because
- * the card's own heading and sentence already say what it shows. */
-.argmap-inline {
-	position: relative;
-	/* one height for a row of them, with the map centred in whatever it needs:
-	   a two-claim reason is taller than a one-claim objection, and cards in a
-	   row should still line up */
-	display: grid;
-	align-content: center;
-	min-height: 208px;
-	border: 1px solid var(--am-frame-line);
-	border-radius: 10px;
-	overflow: hidden;
-	background-color: var(--am-canvas);
-	background-image: radial-gradient(var(--am-grid-dot) 1px, transparent 1.4px);
-	background-size: 18px 18px;
-}
-.argmap-inline > .fig-scroller { padding-block: 0.75rem; }
-/* An illustration is drawn a step smaller than a figure. The layout engine
- * scales every one of its constants off the map's font size, so this shrinks the
- * whole drawing coherently — gaps, brackets and badges with it — instead of
- * leaving a full-size map to be squeezed by the fit ladder. */
-.argmap-inline .argmap { font-size: 0.8125rem; }
-
-/* --------------------------------------------------------------- the frame */
-.fig {
-	margin: 0;
-	background: var(--am-frame);
-	border: 1px solid var(--am-frame-line-strong);
-	border-radius: var(--am-radius);
-	box-shadow: var(--am-frame-shadow);
-	overflow: hidden;
-}
-
-/* title bar: the map's own file name, as the editor shows it */
-.fig-chrome {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 9px 13px;
-	background: var(--am-chrome);
-	border-bottom: 1px solid var(--am-chrome-line);
-	font-family: var(--am-font-ui);
-	font-size: 12.5px;
-	line-height: 1.5;
-	color: var(--am-muted);
-}
-.fig-chrome svg { display: block; flex: none; }
-.fig-file { color: var(--am-chrome-ink); }
-
-/* caption bar: what the figure shows, and the two ways to take it with you */
-.fig-bar {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 10px 18px;
-	flex-wrap: wrap;
-	padding: 11px 14px;
-	background: var(--am-frame);
-	border-top: 1px solid var(--am-frame-line);
-	font-family: var(--am-font-ui);
-}
-.fig-caption {
-	font-size: 13.5px;
-	line-height: 1.45;
-	color: var(--am-muted);
-}
-.fig-actions {
-	display: flex;
-	align-items: center;
-	gap: 18px;
-}
-.fig-action {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	font-size: 13px;
-	font-weight: 500;
-	color: var(--am-muted);
-	text-decoration: none;
-	transition: color 150ms ease-out;
-}
-.fig-action:hover { color: var(--am-accent); text-decoration: underline; }
-.fig-action:focus-visible {
-	outline: 2px solid var(--am-accent);
-	outline-offset: 3px;
-	border-radius: 4px;
-}
+/* -------------------------------------------------------------- the figure */
+/* No frame: the page is the canvas. */
+.fig { margin: 0; }
 
 /* ----------------------------------------------------- canvas + scroller */
 .fig-canvas {
 	display: block;
 	position: relative;
 	overflow: visible;
-	background-color: var(--am-canvas);
-	background-image: radial-gradient(var(--am-grid-dot) 1px, transparent 1.4px);
-	background-size: 18px 18px;
 }
 .fig-scroller {
 	position: relative;
 	overflow-x: auto;
 	overflow-y: hidden;
-	padding-block: 1.75rem;
 	scroll-padding-inline: 24px;
 	overscroll-behavior-x: contain;
 }
@@ -240,13 +107,13 @@
 .fig-scroller::-webkit-scrollbar { height: 9px; }
 .fig-scroller::-webkit-scrollbar-track { background: transparent; }
 .fig-scroller::-webkit-scrollbar-thumb {
-	background: var(--am-frame-line-strong);
+	background: var(--am-scroll);
 	border-radius: 5px;
 	border: 2px solid var(--am-canvas);
 }
-.fig-scroller { scrollbar-width: thin; scrollbar-color: var(--am-frame-line-strong) transparent; }
+.fig-scroller { scrollbar-width: thin; scrollbar-color: var(--am-scroll) transparent; }
 .fig-scroller:focus-visible {
-	outline: 2px solid var(--am-accent);
+	outline: 2px solid var(--am-select);
 	outline-offset: -2px;
 }
 /* …plus edge-fade masks while more content hides beyond an edge (JS toggles
@@ -281,10 +148,9 @@
 	font-size: 0.9375rem;
 	width: max-content;
 	min-width: 100%;
-	margin-inline: auto;
-	padding-inline: 24px;
-	/* room above the root claim for its top-straddling badge */
-	padding-top: 14px;
+	padding-inline: 10px;
+	/* room above for the first badge, and below for the last shadow */
+	padding-block: 14px 6px;
 	font-family: var(--am-font-map);
 }
 
@@ -327,6 +193,11 @@
 	border-style: dashed;
 	border-width: 1.5px;
 	--am-claim-bw: 1.5px;
+}
+/* where the thicker border can be drawn it comes out of the padding, so that
+   the words stay in line with the next claim's */
+@media (min-resolution: 1.5dppx) {
+	.am-implicit { padding: calc(0.667em - 0.5px) calc(0.8em - 0.5px); }
 }
 
 /* number badge — straddles the top-right corner. Blue fill + white 1px ring +
@@ -568,7 +439,6 @@
 }
 .am-links path.am-link {
 	fill: none;
-	stroke-linecap: round;
 	stroke-linejoin: round;
 }
 
@@ -591,41 +461,16 @@
 /* subtle emphasis; never re-layouts. JS thickens the matched connector. */
 .am-claim:hover { border-color: var(--am-border-hover); }
 
-/* mini-maps rendered inert (render.js's `inert` option) take no interaction */
-.argmap.am-inert .am-claim { cursor: default; }
-.argmap.am-inert .am-claim:hover { border-color: var(--am-border); }
+/* a claim that the reader is pointing at in the passage */
+.am-claim.is-pointed { outline: 3px dotted var(--am-select); outline-offset: 1px; }
+.am-claim.am-implicit.is-pointed { outline-style: dashed; }
 
-/* --------------------------------------------------- entrance (the hero) */
-/* The map assembles itself by argumentative level once the connectors are
- * drawn: conclusion, then the curve, then the reason it hangs from. Opacity
- * only — the layout engine measures these boxes, and a transform on them would
- * move what it measures. */
-@media (prefers-reduced-motion: no-preference) {
-	.argmap[data-hydrated] .am-claim,
-	.argmap[data-hydrated] .am-bracket,
-	.argmap[data-hydrated] .am-links { animation: am-fade 450ms ease both; }
-	.argmap[data-hydrated] .am-claim[aria-level='1'] { animation-delay: 60ms; }
-	.argmap[data-hydrated] .am-links { animation-delay: 340ms; }
-	.argmap[data-hydrated] .am-bracket,
-	.argmap[data-hydrated] .am-claim[aria-level='2'] { animation-delay: 520ms; }
-	.argmap[data-hydrated] .am-claim[aria-level='3'] { animation-delay: 640ms; }
-	.argmap[data-hydrated] .am-claim[aria-level='4'] { animation-delay: 720ms; }
-}
-@keyframes am-fade { from { opacity: 0; } to { opacity: 1; } }
-
-/* --------------------------------------------------------- a11y helper */
-.visually-hidden {
-	position: absolute !important;
-	width: 1px; height: 1px;
-	margin: -1px; padding: 0; border: 0;
-	clip: rect(0 0 0 0); clip-path: inset(50%);
-	overflow: hidden; white-space: nowrap;
-}
+/* what showPart has left out */
+.argmap [hidden] { display: none !important; }
 
 /* ---------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
 	.am-claim,
-	.fig-action,
 	.fig-canvas::before,
 	.fig-canvas::after {
 		transition: none !important;
@@ -636,18 +481,6 @@
 /* --------------------------------------------------------------- print */
 @media print {
 	/* the light tokens (the dark set is screen-only), flattened onto white */
-	:root {
-		--am-shadow: none;
-		--am-grid-dot: rgba(0, 0, 0, 0.045);
-		--am-frame: #fff;
-		--am-frame-line: #ccc;
-		--am-frame-line-strong: #ccc;
-		--am-frame-shadow: none;
-		--am-chrome: #fff;
-		--am-chrome-line: #ccc;
-		--am-chrome-ink: #333;
-		--am-muted: #444;
-	}
+	:root { --am-shadow: none; }
 	.fig-scroller { overflow: visible; }
-	.fig-actions { display: none; }
 }

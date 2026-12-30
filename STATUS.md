@@ -1,5 +1,25 @@
 # Because (formerly ArgumentBase) — status (2026-12-30)
 
+## 2026-12-30 — A new landing page: one example worked through
+
+- Simon found the page a little too AI-made: two rows of three cards, icons
+  in tinted squares, blue caps labels, glows, a striped box. It is now one
+  example: a passage, its argument map, and the six keys that draw it, with a
+  plain list of facts below. `docs/figures.md` holds the design rules.
+- The passage and the map are from the Basics lesson on PhilMaps (the
+  enhancement argument), with "because" and "But" in the colors of the
+  brackets that they become. Choosing a step shows the map at that point.
+- `site/js/argmap.js` takes over PhilMaps' even boxes and learns to show part
+  of a map; `hash-assets.mjs` gives the landing page an import map too, since
+  its script now has a module of its own to import.
+- The privacy, terms and accessibility pages take the same type and colors.
+  Their words are unchanged apart from curly apostrophes.
+- The old map's address, `/maps/eradicate-aging.mup`, is gone.
+- The mark is redrawn, with its bracket's arms on the boxes' outer edges as in
+  a map: in the site's header, the editor's top bar and opening screen, and the
+  tab icons, which the editor's page now has too.
+- Deployed 2026-12-30.
+
 ## 2026-12-30 — A linked map asks before it replaces an unsaved one
 
 - The figures on philmaps.com link to `/app/?src=<their .mup>`. There is one
