@@ -992,6 +992,45 @@ const ok = (cond, name) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if 
 	ok(await page.evaluate(() => !document.getElementById('boot')),
 		'a normal load removes the opening state once the chrome exists');
 
+	// a linked map (?src=, as from a figure on philmaps.com) asks before it
+	// replaces a map that was never saved to a file
+	const linkedMapUrl = BASE + '/app/index.html?src=../samples/vegetarian.mup';
+	const reader = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+	const openTab = async function (url) {
+		const p = await reader.newPage();
+		p.on('pageerror', e => errors.push(e.message));
+		await p.goto(url);
+		await p.waitForSelector('.mapjs-node', { timeout: 8000 });
+		await p.waitForTimeout(500);
+		return p;
+	};
+	const lookAt = p => p.evaluate(() => ({
+		file: document.getElementById('map-title').textContent,
+		asks: Array.from(document.querySelectorAll('.panel h2')).map(h => h.textContent).join(),
+		own: window.__because.engine.serialize().indexOf('My own conclusion') >= 0,
+		draft: (localStorage.getItem('because.autosave') || '').indexOf('My own conclusion') >= 0
+	}));
+	const tabOne = await openTab(linkedMapUrl);
+	ok((await lookAt(tabOne)).file === 'vegetarian.mup' && (await lookAt(tabOne)).asks === 'Welcome to Because',
+		'a linked map opens at once when there is no unsaved map');
+	await tabOne.evaluate(() => {
+		window.__because.engine.loadMap({ formatVersion: 3, id: 'root', title: 'mine', ideas: { 1: { id: 1, title: 'My own conclusion', attr: {} } } });
+		window.__because.io.markDirty();
+		window.__because.io.autosave();
+	});
+	const tabTwo = await openTab(linkedMapUrl);
+	let shown = await lookAt(tabTwo);
+	ok(shown.asks === 'Unsaved changes' && shown.own, 'with an unsaved map it brings that map back and asks, without the welcome on top');
+	await tabTwo.click('.panel button[data-act="cancel"]');
+	shown = await lookAt(tabTwo);
+	ok(shown.own && shown.draft && !shown.asks, 'Cancel keeps the reader’s own map');
+	const tabThree = await openTab(linkedMapUrl);
+	await tabThree.click('.panel button[data-act="discard"]');
+	await tabThree.waitForFunction(() => document.getElementById('map-title').textContent === 'vegetarian.mup' &&
+		window.__because.engine.serialize().indexOf('My own conclusion') < 0, null, { timeout: 8000 });
+	ok(true, 'Don’t save opens the linked map');
+	await reader.close();
+
 	await page.screenshot({ path: '/tmp/webkit_open.png' });
 	if (errors.length) { console.log('PAGE ERRORS:', errors.join(' | ')); failures += 1; }
 	await browser.close();
