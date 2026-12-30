@@ -116,6 +116,11 @@ body.layout-left #toolbar { grid-area: rail; }
 	border-bottom: 1px solid var(--chrome-line);
 }
 .brand { display: flex; align-items: center; }
+/* the mark, as site/css/site.css draws it */
+.mark rect { fill: none; stroke: #707070; }
+.mark path { fill: none; stroke: #339966; stroke-width: 2; }
+body.dark .mark rect { stroke: #9aa0a6; }
+body.dark .mark path { stroke: #3fb377; }
 #map-title {
 	font-size: 13px;
 	font-weight: 650;

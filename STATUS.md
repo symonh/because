@@ -15,9 +15,10 @@
 - The privacy, terms and accessibility pages take the same type and colors.
   Their words are unchanged apart from curly apostrophes.
 - The old map's address, `/maps/eradicate-aging.mup`, is gone.
-- The mark in the site's header has its bracket's arms on the boxes' outer
-  edges, as in a map. The editor's top bar and the tab icon keep the old one.
-- Not deployed.
+- The mark is redrawn, with its bracket's arms on the boxes' outer edges as in
+  a map: in the site's header, the editor's top bar and opening screen, and the
+  tab icons, which the editor's page now has too.
+- Deployed 2026-12-30.
 
 ## 2026-12-30 — A linked map asks before it replaces an unsaved one
 
