@@ -30,6 +30,10 @@ OAuth setup.
 - Deploy with `./deploy.sh` (Firebase Hosting site `argumentbase` — a
   legacy id from the old app name). Public URL:
   https://app.philmaps.com.
+- `deploy.sh` runs `hash-assets.mjs` on the staged copy, which gives each
+  script and stylesheet an address holding a hash of its contents, kept by
+  browsers for a year (`firebase.json`). Keep imports between modules as
+  plain relative paths.
 - The landing page's argument-map figures ARE built: they are pre-rendered
   from `figures/maps/*.json` and committed. Change a map and rerun
   `node figures/build.mjs`, then commit `site/index.html` and
