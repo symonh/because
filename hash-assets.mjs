@@ -6,9 +6,9 @@
  *
  *   node hash-assets.mjs deploy
  *
- * The editor's modules import each other by plain relative paths, which an
- * import map in app/index.html sends to the hashed addresses. The plain
- * addresses stay, for browsers without import maps.
+ * The modules import each other by plain relative paths, which an import map in
+ * each page that loads them sends to the hashed addresses. The plain addresses
+ * stay, for browsers without import maps.
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ for (const { dir, assets, pages } of PARTS) {
 			if (!hashed.has(address)) { throw new Error(`${dir}/${page} loads ${address}, which is not in the staged site`); }
 			return `${lead}${hashed.get(address)}"`;
 		});
-		if (dir === 'app') {
+		if (/<script\b[^>]*\btype="module"[^>]*\bsrc=/.test(html)) {
 			const imports = Object.fromEntries([...hashed].filter(([plain]) => plain.startsWith('js/')).map(([plain, name]) => ['./' + plain, './' + name])),
 				map = `<script type="importmap">${JSON.stringify({ imports })}</script>\n`;
 			// an import map has to come before the first module

@@ -1,10 +1,32 @@
-# Argument-map figures on the landing page
+# The landing page and its argument map
 
-The maps on `site/index.html` are not pictures of maps. They are real argument
-maps, drawn in the editor's own grammar from the same kind of data the editor
-saves — the hero and the three legend cards alike — so the page shows the reader
-exactly what they are about to get. The hero also hands it over: it offers its
-`.mup` for download and a link that opens it in Because.
+`site/index.html` is one example worked through: a passage, its argument map, and
+the editor's keys that draw the map. The map is not a picture. It is drawn in the
+editor's own grammar from the same kind of data the editor saves, and the page
+offers it as a `.mup` and through a link that opens it in Because. The passage
+and the map come from the Basics lesson on PhilMaps.
+
+What the page is made of, so that later changes stay in keeping:
+
+- **The page is the editor's canvas.** White, or the editor's dark mode; the
+  only boxes on it are claims, keys and the one button. Green and red mean reason
+  and objection and are used for nothing else.
+- **Two typefaces, two voices.** Literata is the page's; Noto Sans is the
+  editor's (claims, keys, controls). `figures/font.py` cuts Literata down to the
+  weights and optical sizes in use.
+- **One grid.** From 1000px the passage and steps stand beside the map, and the
+  list below is set to the same two columns. The columns are divided so that the
+  map fills its own in text about the size of the passage's.
+- **The headline is one line from 880px**, sized (`cqi`) so that its last letter
+  stands on the right margin and the period hangs outside it. Its size depends on
+  its words: change them and measure again.
+- **The passage, map and steps are tied together** by `site/js/home.js`. Each
+  claim's words are a `<span data-claim="2.1">`; an implicit claim has an empty
+  `.unsaid` span where it would go, shown as a proofreader's caret. A step's
+  `data-adds` names the claim it adds and `data-dashes` the one it marks
+  implicit. Where there is no hover or fine pointer the steps show the editor's
+  toolbar buttons in place of keys.
+- The mark that closes the last paragraph is ∵, the sign for "because".
 
 The component came from **PhilMaps** (`symonh/PhilMaps`, `lib/argmap/` +
 `src/assets/{js,css}/argmap.*`), where it was written against this app's theme
@@ -16,66 +38,47 @@ too, so both copies are now under the same terms as this one.
 ## Files
 
 ```
-figures/maps/home-aging.json    the hero
-figures/maps/legend-*.json      the three legend cards
-figures/build.mjs         renders the figures into the page; writes the .mup
+figures/maps/enhancement.json  the map
+figures/build.mjs         renders the map into the page and card; writes the .mup
+figures/font.py           makes site/fonts/literata.woff2
 figures/lib/render.js     (mapJson, opts) -> HTML; owns the numbering
 figures/lib/describe.js   (mapJson) -> the prose text alternative
 figures/lib/mup.js        (mapJson) -> MindMup formatVersion 3, + a validator
 figures/lib/smartquotes.js  straight quotes -> curly, for display text only
-site/css/argmap.css       the frame and the whole visual grammar, light and dark
-site/js/argmap.js         hydration: layout, connectors, keyboard
+site/css/site.css         type, color and the parts all the site's pages share
+site/css/argmap.css       the whole visual grammar, light and dark
+site/js/argmap.js         hydration: layout, connectors, keyboard, parts of a map
+site/js/home.js           ties the passage, the map and the steps together
 site/maps/*.mup           generated, committed, served for download
-docs/og-card.html         the social card's source — the hero's map again
+docs/og-card.html         the social card's source: the headline and the map again
 test/og-shot.js           renders that to site/og.png
 ```
 
 `figures/` is build-time only and never deployed. `site/` is what `deploy.sh`
-rsyncs to the site root, so `site/js/argmap.js` is the only JavaScript a reader
-downloads for the figures — it has no imports.
+rsyncs to the site root.
 
-## Three kinds
-
-A **figure** (`kind` omitted) is the full thing: a framed canvas with a caption
-bar offering the `.mup` and the link into the editor, plus the editor's title bar
-above it when the entry says `chrome: true`. It is interactive — one tab stop,
-arrow-key navigation — and carries a prose text alternative. The hero is one.
-
-An **illustration** (`kind: 'inline'`) is a map used as a picture: no frame, no
-caption, no download, rendered inert and `aria-hidden`, drawn a step smaller. The
-three legend cards under "See the shape of an argument" are these. They are
-aria-hidden because each card's own heading and sentence already say what its map
-shows, so exposing the map too would only read the same thing twice; and inert
-because a legend is not something to navigate.
-
-A **card** (`kind: 'card'`) is the framed canvas with no caption bar, for
-`docs/og-card.html` — the source of `site/og.png`, the 1200×630 social card. It
-points at the hero's own map, so the image every shared link previews cannot
-drift from the page it previews. Regenerate the PNG with `cd test && node
-og-shot.js` (it needs the same port-8871 server the suites do, because the card
-loads `site/js/argmap.js` as a module and `file://` will not). The shot runs with
-reduced motion, so the entrance animation never half-draws the map, and it
-refuses to write anything if the map is clipped, scrolling, mid-fade, or
-unhydrated.
+A figure on the page has a caption, the link into the editor, the `.mup` and a
+prose text alternative; it is one tab stop with arrow-key navigation. A **card**
+(`kind: 'card'`) is the map alone, for `docs/og-card.html`, the source of
+`site/og.png`, the 1200×630 social card. Both draw one map, so the image that a
+shared link previews cannot drift from the page. Regenerate the PNG with
+`cd test && node og-shot.js`; it needs the port-8871 server the suites do, and
+refuses to write a map that is clipped, scrolling or unhydrated.
 
 ## Adding or changing a figure
 
 1. Write `figures/maps/<id>.json` (schema below).
 2. Add an entry to `FIGURES` in `figures/build.mjs` — its `id`, the `page` it
-   goes on, and either `caption` (+ `chrome: true` for the title bar) or
-   `kind: 'inline'`.
+   goes on, and its `caption`.
 3. Put the markers where it belongs in the page:
    `<!-- argmap:<id> -->` … `<!-- /argmap:<id> -->`.
 4. `node figures/build.mjs`, then commit the generated `site/index.html` and any
    `site/maps/*.mup` along with the JSON.
-5. If you changed the hero, also `cd test && node og-shot.js` and commit
-   `site/og.png` — the social card draws the same map.
+5. Also `cd test && node og-shot.js`, and commit `site/og.png`.
 
-Keep an illustration's claims short and of similar length. A card is only ~295px
-wide, so two co-premises there have to wrap; they look balanced when both claims
-are long enough to wrap (past about 18 characters — under that, `sizeClaims`
-keeps a claim on one line so "My conclusion." can never break) and short enough
-to wrap to two lines.
+If the map's argument changes, the passage's spans and the steps in
+`site/index.html` change with it; `site-e2e.js` presses the listed keys in the
+editor and compares what they draw with the page's `.mup`.
 
 `claimMaxCh` is also the wrap cap the **no-JS** fallback uses verbatim, with no
 fit ladder to widen it, so keep it wide enough for the map's longest word.
@@ -101,17 +104,17 @@ stays the map JSON rather than a wall of hand-written divs.
 
 ```jsonc
 {
-  "id": "home-aging",                  // must match the file name
-  "title": "eradicate-aging.mup",      // shown in the title bar when chrome:true
+  "id": "enhancement",                 // must match the file name
+  "title": "enhancement-technology.mup", // the name of the .mup
   "root": {
-    "text": "We have a moral duty to eradicate aging.",
+    "text": "Medical researchers should not pursue enhancement technology.",
     "groups": [
       {
         "type": "supporting",          // supporting | opposing | neutral
         "strength": "normal",          // strong (5px) | weak (1.5px) | normal (3px)
         "claims": [
-          { "text": "Aging is a great evil." },
-          { "text": "We have a moral duty to eradicate great evils.",
+          { "text": "Enhancement technology goes beyond the purpose of medicine." },
+          { "text": "Medical researchers should only pursue technologies that serve the purposes of medicine.",
             "implicit": true,          // dashed border
             "groups": [ /* claims carry their own groups, recursively */ ] }
         ],
@@ -123,7 +126,7 @@ stays the map JSON rather than a wall of hand-written divs.
   },
   "options": {
     "numbered": true,                  // the blue badges; default true
-    "claimMaxCh": 26                   // starting wrap width; the fit ladder
+    "claimMaxCh": 20                   // starting wrap width; the fit ladder
   }                                    // may tighten it
 }
 ```
@@ -155,11 +158,12 @@ Geometry, ported from PhilMaps' layout spec and its two amendments:
   is what the curves are for.
 - **Vertical level is argumentative level.** Claims at the same depth sit at the
   same height, always. When a level is too wide, the permitted responses in
-  order are: tighten the claim wrap (floor 15ch) → widen the figure past its
-  container (only for figures marked `data-breakout`; the hero sits in a grid
-  cell and must not) → zoom the whole map down (floor ~0.75, real layout at
-  reduced metrics) → horizontal scroll inside the canvas, at rest centred on the
-  root claim. The page itself never scrolls sideways.
+  order are: tighten the claim wrap (floor 15ch) → draw the whole map smaller
+  (floor 0.75, real layout at reduced metrics) → scroll it sideways. The page
+  itself never scrolls sideways, and a map is never stacked.
+- **Claims of one level take the same number of lines** wherever their words
+  allow it (`evenLevels`), and a map that nearly fills its column is drawn up to a
+  fifth larger to fill it (`fillRoom`).
 - **The conclusion is the centre**: it centres over its groups' bracket bars,
   not over the whole descendant envelope, so its connector is plumb — and a
   near-plumb drop is drawn as a straight line rather than a vestigial S.
@@ -186,30 +190,28 @@ Left/Right between siblings), Escape clears it. `describe.js` writes the hidden
 prose alternative that `aria-describedby` points at; it names every claim by its
 number, marks implicit ones, and says of a neutral connector only that it links
 two things — the prose must not smuggle in a reading the map refuses to make.
-The entrance animation fades by level and is opacity-only, because the layout
-engine measures those boxes and a transform would move what it measures.
+`showPart` draws the map as it stands part-way through being built: the
+conclusion keeps its place, the claims keep their widths, and they glide to
+where they belong unless the reader has asked for reduced motion.
 
 ## Left in PhilMaps
 
-The lesson layer did not come over, because this site has no lessons: keyed
-**demos** (a before-state figure that transitions to an after-state when the
-reader presses the real editor key, with FLIP animation and a live region), the
-**strength popover** on a connector, and the **quiz cards**. The data model and
-the renderer here are the same ones those were built on — `render.js` still
-takes the `inert` option the quiz mini-maps used, and still has `embedData` for
-putting the source JSON back in the page — so any of it can be brought across
-from `src/assets/js/argmap.js` in that repo without redesign.
+The lesson layer did not come over: keyed **demos** with a before and an after
+state, the **strength popover** on a connector, and the **quiz cards**. Nor did
+two things PhilMaps' figures do that this map never needs, **stacking** on a
+phone where nothing else fits and **sticky notes**. The data model and the
+renderer are the same, so any of it can be brought across from
+`src/assets/js/argmap.js` in that repo.
 
 ## Tests
 
 `cd test && npm test -- site-e2e.js` (the runner serves the repo root). In
-both Chrome and real WebKit it checks the
-committed render is current, the no-JS figure, the hydrated geometry (adjacent
-co-premises, hugging bracket, plumb straight connector, centred conclusion), the
-keyboard model, all three bracket shapes plus the implicit dash and the
-inference-objection bar, the legend cards (right bracket per card, inert and
-aria-hidden, one panel height across the row), the narrow-viewport fit, reduced
-motion, the colour scheme (light, a live switch to dark, print staying light), and
-that the generated `.mup` really opens in the app through `?src=`. It also runs
-axe-core over the three site pages in both schemes for the WCAG 2.2 AA gate —
-with reduced motion on, so nothing is measured mid-fade.
+both Chrome and real WebKit it checks that the committed render is current, the
+no-JS figure, the hydrated geometry, the keyboard model, all three bracket shapes
+plus the implicit dash and the inference-objection bar, the passage and the map
+pointing at each other, the map after each of the six steps, reduced motion, and
+the color scheme. At fourteen widths from 320 to 1920px it checks that each
+level's boxes are even and side by side, that nothing scrolls sideways, that the
+map fills its column and that the headline fills its line. It presses the page's
+keys in the editor and compares the result with the generated `.mup`, and runs
+axe-core over the site's pages in both schemes for the WCAG 2.2 AA gate.

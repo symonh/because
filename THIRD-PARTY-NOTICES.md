@@ -49,15 +49,17 @@ SOFTWARE.
 
 ## Fonts
 
-Both bundled fonts are licensed under the SIL Open Font License, Version 1.1,
-whose text ships alongside them in `app/fonts/OFL.txt` and
-`engine-demo/fonts/OFL.txt`.
+The bundled fonts are licensed under the SIL Open Font License, Version 1.1,
+whose text ships alongside them in `app/fonts/OFL.txt`,
+`engine-demo/fonts/OFL.txt` and `site/fonts/OFL.txt`.
 
 - **Noto Sans** (`NotoSans-400.woff2`, `NotoSans-700.woff2`) — Copyright 2022
   The Noto Project Authors
   (https://github.com/notofonts/latin-greek-cyrillic)
 - **Architects Daughter** (`ArchitectsDaughter.woff2`) — Copyright (c) 2010
   Kimberly Geswein (kimberlygeswein.com)
+- **Literata** (`literata.woff2`, cut down by `figures/font.py`) — Copyright
+  2017 The Literata Project Authors (https://github.com/googlefonts/literata)
 
 ## Not distributed
 

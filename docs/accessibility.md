@@ -189,23 +189,26 @@ background each color sits on.
 | Focus outline | `#16749f` | `#fff` | 5.21 |
 | Focus outline (dark) | `#6cc4ee` | dark chrome | passes |
 
-The site pages (`site/index.html`, `site/privacy.html`, `site/terms.html`)
-take their colors from `site/css/site.css`, which follows the system
-light/dark preference. Light is warm paper (`#f7f4ed`, cards `#fdfbf7`)
-around the editor's own light accent; dark is the editor's dark mode.
-`test/site-e2e.js` runs axe over all three pages in both schemes.
+The site pages (`site/index.html`, `site/privacy.html`, `site/terms.html`,
+`site/accessibility.html`) take their colors from `site/css/site.css`, which
+follows the system light/dark preference: the editor's white canvas, gray bars
+and blue, or its dark mode. The words "because" and "But" in the landing page's
+passage take the editor's high-contrast green and red, which pass as text where
+the map's own do not. `test/site-e2e.js` runs axe over the pages in both
+schemes.
 
 | Element | Light | Ratio | Dark | Ratio |
 |---|---|---|---|---|
-| Body text on page | `#3b3731` on `#f7f4ed` | 10.76 | `#d7dbe0` on `#17191c` | 12.66 |
-| Muted text on page | `#696257` on `#f7f4ed` | 5.49 | `#9aa1a8` on `#17191c` | 6.74 |
-| Muted text on card | `#696257` on `#fdfbf7` | 5.83 | `#9aa1a8` on `#212429` | 5.96 |
-| Footer copyright | `#6f675c` on `#f2eee6` | 4.81 | `#7d848b` on `#141518` | 4.82 |
-| Links, eyebrows, focus outline on page | `#16749f` on `#f7f4ed` | 4.74 | `#5cc8f2` on `#17191c` | 9.23 |
-| Links on card | `#16749f` on `#fdfbf7` | 5.04 | `#5cc8f2` on `#212429` | 8.15 |
-| Button text | `#fff` on `#147aa6` | 4.81 | same | 4.81 |
+| Body text | `#31363b` on `#ffffff` | 12.2 | `#cfd3d7` on `#1b1d20` | 11.22 |
+| Body text on a chosen claim's words | `#31363b` on `#d5e6ee` | 9.52 | `#cfd3d7` on `#304856` | 6.38 |
+| Muted text (captions, footer) | `#5b6269` on `#ffffff` | 6.18 | `#a2a9b0` on `#1b1d20` | 7.11 |
+| Links and focus outline | `#16749f` on `#ffffff` | 5.21 | `#6cc4ee` on `#1b1d20` | 8.66 |
+| Links in a summary box | `#16749f` on `#f7f8fa` | 4.9 | `#6cc4ee` on `#23262b` | 7.78 |
+| "because" in the passage | `#1f7a4d` on `#ffffff` | 5.32 | `#4fc48a` on `#1b1d20` | 7.72 |
+| "But" in the passage | `#c00000` on `#ffffff` | 6.48 | `#ff7b7b` on `#1b1d20` | 6.73 |
+| Button and chosen-key text | `#ffffff` on `#16749f` | 5.21 | `#ffffff` on `#16749f` | 5.21 |
 
-The figures on the landing page draw the map in the editor's light theme
+The figure on the landing page draws the map in the editor's light theme
 or its dark-mode mapping to match, except that the badges and the claim
 focus ring use the high-contrast `#0b6aa0` (the dark ring keeps
 `#22aae0`), since the page has no switch to offer that view.

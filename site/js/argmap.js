@@ -1,20 +1,14 @@
 /*
- * site/js/argmap.js — client hydration for the argument-map figures on the
- * landing page.
+ * site/js/argmap.js — lays out and draws the argument-map figures of the
+ * landing page and the social card.
  *
- * Vanilla ESM, no imports at all. The figures are already in the HTML
- * (figures/build.mjs pre-renders them with figures/lib/render.js), so this
- * module is pure enhancement: it runs the envelope layout that gives the
- * authentic MindMup geometry, draws the real S-curve connectors in place of the
- * CSS fallback stems, wires the roving-tabindex keyboard model, and manages the
- * horizontal-scroll affordances. If it never loads, the page still shows a
- * correct — just squarer — map.
+ * The figures are already in the HTML (figures/build.mjs renders them), so a
+ * page without this script still shows a correct, squarer map. With it a map
+ * takes the editor's own geometry and curved connectors, can be read with the
+ * arrow keys, and can be shown part-way through being built (showPart).
  *
- * Ported from PhilMaps (src/assets/js/argmap.js). Left behind there, because
- * this site has no lessons to use them: the keyed demos (before/after states
- * with FLIP animation), the strength popover, and the quiz cards. The data
- * model and renderer are the same, so any of it can come over later —
- * docs/figures.md says where to look.
+ * Shares its layout with PhilMaps (src/assets/js/argmap.js there). What the
+ * two sites do differently is in docs/figures.md.
  */
 
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -43,7 +37,7 @@ const L_BASE = {
 	IO_CLAIM_DROP: 12, // io claims sit lower than the reason's claims (as in
 	                 // the original MindMup figure), giving the red bracket
 	                 // its own vertical band
-	PAD_X: 24,
+	PAD_X: 10,       // room for the badge on the last claim
 	PAD_TOP: 14,     // room for the root claim's straddling badge
 	PAD_BOTTOM: 6
 };
@@ -55,11 +49,21 @@ function updateScale(map) {
 	const fs = map ? parseFloat(window.getComputedStyle(map).fontSize) : 15;
 	const s = (fs || 15) / 15;
 	Object.keys(L_BASE).forEach(function (k) { L[k] = L_BASE[k] * s; });
+	const box = map && map.closest('.fig-scroller');
+	if (box && box.clientWidth < 480) { tighten(); }
+}
+/* The closest that claims may stand, for a map with no room to spare. */
+function tighten() {
+	const s = L.BRACKET_H / L_BASE.BRACKET_H;
+	Object.assign(L, { PAD_X: 10 * s, CLAIM_GAP: 11 * s, GROUP_GAP: 16 * s, FAMILY_GAP: 19 * s });
 }
 
+let edge = 0; // the width of the whole map, while part of it is laid out
+
+/* Children of one class, less any that showPart has hidden. */
 function childEls(parent, cls) {
 	return parent ? Array.prototype.filter.call(parent.children, function (el) {
-		return el.classList && el.classList.contains(cls);
+		return el.classList && el.classList.contains(cls) && !el.hidden;
 	}) : [];
 }
 
@@ -272,7 +276,12 @@ function layoutGroupEnv(group, maxW) {
 				});
 			});
 			const by = cy + fullRowH + L.DROP_GAP;
-			blocks.forEach(function (b) { b.place(x + rowShift + b.rel, by); });
+			blocks.forEach(function (b) {
+				let bx = x + rowShift + b.rel;
+				// in part of a map a lone claim may not centre itself off the edge
+				if (edge) { bx = Math.max(L.PAD_X, Math.min(bx, edge - L.PAD_X - b.w)); }
+				b.place(bx, by);
+			});
 		}
 	};
 	return env;
@@ -348,101 +357,232 @@ function sizeClaims(map, capCh, maxLines) {
 	});
 }
 
-/* Fit a map to the available width: try the figure's own wrap cap at the
- * comfortable 3-line target, then progressively tighten the wrap (and only
- * then relax the line target) until the whole map fits. Scrolling is the
- * LAST resort, not the default — a cropped claim is never acceptable.
- *
- * Step 2 of the ladder widens the figure past its container, which suits a
- * figure in a prose column but would burst a grid cell (the landing page's
- * hero sits in one), so it is opt-in per figure via data-breakout. */
-function fitMap(map, availW, figure) {
-	map.style.fontSize = '';
-	if (figure) {
-		figure.classList.remove('fig--breakout');
-		figure.style.width = '';
-	}
-	updateScale(map);
-	if (!map._baseCh) {
-		map._baseCh = parseFloat(map.style.getPropertyValue('--claim-max-ch')) || 26;
-	}
-	const base = map._baseCh;
-	const scroller = figure ? figure.querySelector('.fig-scroller') : null;
-	const avail = function () { return scroller ? scroller.clientWidth : (availW || 0); };
-	const fits = function () { const a = avail(); return !a || map.offsetWidth <= a + 1; };
-	const runAttempts = function (list) {
-		let prev = null;
-		for (let i = 0; i < list.length; i += 1) {
-			const a = list[i];
-			if (prev && prev.ch === a.ch && prev.lines === a.lines) { continue; }
-			prev = a;
-			sizeClaims(map, a.ch, a.lines);
-			layoutMap(map, avail());
-			if (fits()) { return true; }
-		}
-		return false;
-	};
+/* How deep in the argument a claim is: 0 for the conclusion. */
+function levelOf(wrap) {
+	let level = 0;
+	for (let up = wrap.parentElement.closest('.am-node-wrap'); up; up = up.parentElement.closest('.am-node-wrap')) { level += 1; }
+	return level;
+}
 
-	// airy targets: spend available width before ever compressing
-	const relaxed = [
+/* The ways to set a text on 1, 2, 3 … lines: for each, the narrowest width
+ * that does it and how ragged it comes out, in ems. */
+const MOST_LINES = 9;
+const settings = new Map();
+let ruler = null;
+function settingsOf(text, family) {
+	const key = family + '|' + text;
+	if (settings.has(key)) { return settings.get(key); }
+	ruler = ruler || document.createElement('canvas').getContext('2d');
+	ruler.font = '100px ' + family;
+	const words = text.trim().split(/\s+/);
+	const width = function (from, to) { return ruler.measureText(words.slice(from, to).join(' ')).width / 100; };
+	// best[j]: the first j words on n lines, by the width of the widest line
+	let best = words.map(function (w, j) { return { w: width(0, j + 1), lines: [[0, j + 1]] }; });
+	best.unshift(null);
+	const out = [];
+	for (let n = 1; n <= Math.min(words.length, MOST_LINES); n += 1) {
+		if (n > 1) {
+			best = best.map(function (_, j) {
+				let found = null;
+				for (let i = n - 1; i < j; i += 1) {
+					if (!best[i]) { continue; }
+					const w = Math.max(best[i].w, width(i, j));
+					if (!found || w < found.w) { found = { w: w, lines: best[i].lines.concat([[i, j]]) }; }
+				}
+				return found;
+			});
+		}
+		const all = best[words.length];
+		// a line that is one little word reads as a mistake
+		const stubs = all.lines.filter(function (l) { return l[1] - l[0] === 1 && width(l[0], l[1]) < 0.5 * all.w; }).length;
+		out[n] = { w: all.w, stubs: stubs };
+	}
+	// widths measured in the fallback font are no use once the real one is here
+	if (!document.fonts || document.fonts.check('100px ' + family)) { settings.set(key, out); }
+	return out;
+}
+
+/* Give every claim of a level the same number of lines, wherever its words
+ * allow it and the map still fits, if need be with the map a little smaller.
+ * Runs once fitWidths is done; if that found nothing that fits, this looks
+ * further, with the claims closer together. Says whether the map fits. */
+const EVEN = {
+	MIN_W: 3.9, MAX_W: 18.7, // how narrow and wide a claim's text may be, in ems
+	STUB: 2.6,               // against a line that is one little word
+	SMALLER: 1,              // against each step down in size
+	NEAR: 4,                 // against a level that is only nearly even
+	UNEVEN: 5, SPREAD: 2     // against leaving a level as it was, and for each line of difference
+};
+function evenLevels(map, room, fitted) {
+	const all = claims(map).map(function (el) {
+		const cs = window.getComputedStyle(el), text = el.querySelector('.am-text');
+		const line = parseFloat(window.getComputedStyle(text).lineHeight), fs = parseFloat(cs.fontSize);
+		const sides = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+		return {
+			el: el, text: text, level: levelOf(el.parentElement), was: el.style.width,
+			em: (el.offsetWidth - sides - 1) / fs, sides: sides / fs, family: cs.fontFamily,
+			count: function () { return Math.round(text.offsetHeight / (line * parseFloat(window.getComputedStyle(el).fontSize) / fs)); }
+		};
+	});
+	const levels = [];
+	all.forEach(function (c) { (levels[c.level] = levels[c.level] || []).push(c); });
+	const rows = levels.filter(function (l) { return l.length > 1; });
+	if (!rows.length) { return fitted; }
+
+	const choices = rows.map(function (row) {
+		const now = row.map(function (c) { return c.count(); });
+		const usual = now.reduce(function (a, b) { return a + b; }, 0) / now.length;
+		const even = now.every(function (n) { return n === now[0]; });
+		const list = [{ cost: even ? 0 : EVEN.UNEVEN + EVEN.SPREAD * (Math.max.apply(null, now) - Math.min.apply(null, now)) }];
+		for (let n = 1; n <= (fitted ? 7 : MOST_LINES); n += 1) {
+			// a claim too short for n lines takes as many as it can
+			const lines = row.map(function (c) {
+				const s = settingsOf(c.text.textContent, c.family);
+				let m = n;
+				while (m > 1 && !(s[m] && s[m].w >= EVEN.MIN_W && s[m].w < s[m - 1].w - 0.1 && (m === n || !s[m].stubs))) { m -= 1; }
+				return m;
+			});
+			const ways = row.map(function (c, i) { return settingsOf(c.text.textContent, c.family)[lines[i]]; });
+			if (ways.some(function (s) { return s.w > EVEN.MAX_W; })) { continue; }
+			const short = lines.reduce(function (a, m) { return a + n - m; }, 0);
+			if (short && lines.every(function (m) { return m < n; })) { continue; }
+			const stubs = ways.reduce(function (a, s) { return a + s.stubs; }, 0);
+			list.push({
+				lines: lines, em: ways.map(function (s) { return s.w; }),
+				cost: Math.abs(n - usual) + EVEN.STUB * stubs + (short ? EVEN.NEAR + short : 0)
+			});
+		}
+		return list;
+	});
+
+	const size0 = map.style.fontSize, zoom0 = map._zoom;
+	let plans = [{ cost: 0, picks: [] }];
+	choices.forEach(function (list) {
+		plans = plans.reduce(function (out, p) {
+			return out.concat(list.map(function (c) { return { cost: p.cost + c.cost, picks: p.picks.concat([c]) }; }));
+		}, []);
+	});
+	plans = plans.reduce(function (out, p) {
+		return out.concat([0, 1, 2, 3, 4, 5].map(function (step) {
+			return { cost: p.cost + step * EVEN.SMALLER, picks: p.picks, zoom: zoom0 * (1 - 0.05 * step) };
+		}));
+	}, []).filter(function (p) { return p.zoom === zoom0 || p.zoom >= ZOOM_FLOOR; })
+		.sort(function (a, b) { return a.cost - b.cost; });
+
+	const setSize = function (zoom) {
+		map.style.fontSize = zoom === zoom0 ? size0 : 'calc(0.9375rem * ' + zoom.toFixed(3) + ')';
+		updateScale(map);
+		if (!fitted) { tighten(); }
+	};
+	const fs0 = parseFloat(window.getComputedStyle(map).fontSize) / zoom0;
+	for (let i = 0; i < plans.length; i += 1) {
+		const plan = plans[i];
+		if (fitted && plan.zoom === zoom0 && plan.picks.every(function (c) { return !c.lines; })) { break; }
+		const fs = fs0 * plan.zoom;
+		const tooWide = room() && rows.some(function (row, r) {
+			return row.reduce(function (sum, c, k) {
+				return sum + ((plan.picks[r].lines ? plan.picks[r].em[k] : c.em) + c.sides) * fs;
+			}, 0) > room();
+		});
+		if (tooWide) { continue; }
+		setSize(plan.zoom);
+		all.forEach(function (c) {
+			const row = rows.indexOf(levels[c.level]), pick = row < 0 ? null : plan.picks[row];
+			const em = pick && pick.lines ? pick.em[rows[row].indexOf(c)] : c.em;
+			c.el.style.maxWidth = 'none';
+			c.el.style.width = Math.ceil((em + c.sides) * fs + 0.4) + 'px';
+		});
+		const kept = rows.every(function (row, r) {
+			const lines = plan.picks[r].lines;
+			return !lines || row.every(function (c, i) { return c.count() === lines[i]; });
+		});
+		if (!kept) { continue; }
+		layoutMap(map, room());
+		if (!room() || map.offsetWidth <= room() + 1) { return true; }
+	}
+	setSize(zoom0);
+	all.forEach(function (c) { c.el.style.width = c.was; });
+	layoutMap(map, room());
+	return fitted;
+}
+
+/* Fit a map to the room it has: first by wrapping its claims more tightly,
+ * then by drawing it smaller. A map that still does not fit scrolls sideways.
+ * It is never stacked, and no level is ever broken onto a second row: height
+ * on the page is depth in the argument. */
+const ZOOM_FLOOR = 0.75; // the smallest that a map is drawn
+
+function fitMap(map, figure) {
+	const scroller = figure.querySelector('.fig-scroller');
+	const room = function () { return scroller.clientWidth; };
+	const fits = function () { return !room() || map.offsetWidth <= room() + 1; };
+	const base = map._baseCh = map._baseCh ||
+		parseFloat(map.style.getPropertyValue('--claim-max-ch')) || 26;
+
+	map.style.fontSize = '';
+	map._zoom = 1;
+	updateScale(map);
+	const roomy = [
 		{ ch: Math.min(Math.max(base * 1.8, 26), 34), lines: 2 },
 		{ ch: Math.min(Math.max(base * 1.3, base + 4), 34), lines: 2 },
 		{ ch: base, lines: 3 },
-		{ ch: Math.min(base, 21), lines: 3 }
-	];
-	// compact targets: only after breakout width has been tried
-	const compact = [
+		{ ch: Math.min(base, 21), lines: 3 },
 		{ ch: Math.min(base, 18), lines: 4 },
 		{ ch: Math.min(base, 15), lines: 5 }
-	];
-
-	// 1. relaxed at natural width
-	if (runAttempts(relaxed)) { return; }
-
-	// 2. break the figure out of its column (left edge fixed) and try the
-	//    relaxed targets again at the wider canvas
-	let brokeOut = false;
-	let chrome = 0;
-	let maxFig = 0;
-	if (figure && figure.hasAttribute('data-breakout')) {
-		const rect = figure.getBoundingClientRect();
-		chrome = rect.width - (scroller ? scroller.clientWidth : rect.width);
-		maxFig = window.innerWidth - rect.left - 24;
-		if (maxFig > rect.width + 8) {
-			brokeOut = true;
-			figure.classList.add('fig--breakout');
-			figure.style.width = Math.round(maxFig) + 'px';
-			if (runAttempts(relaxed)) {
-				// snug the card back down to what the map needs
-				figure.style.width = Math.round(Math.max(
-					Math.min(maxFig, map.offsetWidth + chrome), 0)) + 'px';
-				layoutMap(map, avail());
-				return;
-			}
-		}
+	].some(function (a) {
+		sizeClaims(map, a.ch, a.lines);
+		layoutMap(map, room());
+		return fits();
+	});
+	if (!roomy) {
+		[0.94, 0.9, 0.86, 0.82, 0.78, ZOOM_FLOOR].some(function (zoom) {
+			map._zoom = zoom;
+			map.style.fontSize = 'calc(0.9375rem * ' + zoom + ')';
+			updateScale(map);
+			return [5, 6].some(function (lines) {
+				sizeClaims(map, Math.min(base, 15), lines);
+				layoutMap(map, room());
+				return fits();
+			});
+		});
 	}
+	if (evenLevels(map, room, fits())) { fillRoom(map, room()); }
+}
 
-	// 3. compact wrap targets (at breakout width if applied)
-	if (runAttempts(compact)) {
-		if (brokeOut) {
-			figure.style.width = Math.round(Math.max(
-				Math.min(maxFig, map.offsetWidth + chrome), 0)) + 'px';
-			layoutMap(map, avail());
-		}
-		return;
-	}
-
-	// 4. zoom the whole map down (real layout at reduced metrics)
-	const zooms = [0.9, 0.82, 0.75];
-	for (let z = 0; z < zooms.length; z += 1) {
-		map.style.fontSize = 'calc(0.9375rem * ' + zooms[z] + ')';
+/* Draw a map that nearly fills its room slightly larger, so that it fills it.
+ * Everything scales together, so no line should break where it did not before;
+ * a browser that rounds the widths of letters needs a few pixels to spare. */
+const MOST_FILL = 1.2;
+function fillRoom(map, room) {
+	if (!room) { return; }
+	const all = claims(map);
+	const linesOf = function () {
+		return all.map(function (c) {
+			const text = c.querySelector('.am-text');
+			return Math.round(text.offsetHeight / parseFloat(window.getComputedStyle(text).lineHeight));
+		}).join();
+	};
+	const size = map.style.fontSize, widths = all.map(function (c) { return c.offsetWidth; }), lines = linesOf();
+	const at = function (k, spare) {
+		map.style.fontSize = 'calc(0.9375rem * ' + (map._drawn * k).toFixed(4) + ')';
 		updateScale(map);
-		sizeClaims(map, Math.min(base, 15), 5);
-		layoutMap(map, avail());
-		if (fits()) { return; }
+		all.forEach(function (c, i) { c.style.maxWidth = 'none'; c.style.width = Math.ceil(widths[i] * k + spare) + 'px'; });
+		layoutMap(map, room);
+	};
+	map._drawn = parseFloat(window.getComputedStyle(map).fontSize) /
+		(0.9375 * parseFloat(window.getComputedStyle(document.documentElement).fontSize));
+	// from the largest size down: a map that no longer fits as it stood may
+	// pack its reasons closer, so its width is only known once it is laid out
+	let k = MOST_FILL;
+	while (k > 1) {
+		const kept = [1, 4, 8].some(function (spare) { at(k, spare); return linesOf() === lines; });
+		if (kept && map.offsetWidth <= room) { return; }
+		k = Math.min(k - 0.002, kept ? k * room / map.offsetWidth : k - 0.01);
 	}
-	// 5. last resort: horizontal scroll at the smallest zoom (the caller
-	//    centres the view on the root claim; edge fades signal the rest)
+	map.style.fontSize = size;
+	updateScale(map);
+	all.forEach(function (c, i) { c.style.width = widths[i] + 'px'; });
+	layoutMap(map, room);
 }
 
 /* the root: one claim centred over its top-level group envelopes (which
@@ -470,20 +610,93 @@ function layoutMap(map, maxW) {
 		children.place(0, 0); // provisional pass: learn each env's x offset
 		const cxs = envs.map(function (e) { return e.x + e.bracketCx; });
 		rootCx = (Math.min.apply(null, cxs) + Math.max.apply(null, cxs)) / 2;
+		// a bracket that is all but under the conclusion goes exactly under it,
+		// so that its connector is plumb and not slightly crooked
+		const near = cxs.find(function (x) { return Math.abs(x - rootCx) < L.CLAIM_GAP; });
+		if (near !== undefined) { rootCx = near; }
 	}
 	const claimL = rootCx - cw / 2;
 	const left = Math.min(0, claimL);
 	const w = Math.max(children ? children.w : 0, claimL + cw) - left;
 	const h = ch + (children ? L.DROP_GAP + children.h : 0);
 
-	claim.style.left = Math.round(L.PAD_X + claimL - left) + 'px';
+	// part of a map keeps the size of the whole and the conclusion's place in it
+	const whole = map._part && map._whole;
+	const dx = whole ? whole.x - claimL : L.PAD_X - left;
+	claim.style.left = Math.round(claimL + dx) + 'px';
 	claim.style.top = L.PAD_TOP + 'px';
-	if (children) {
-		children.place(L.PAD_X - left, L.PAD_TOP + ch + L.DROP_GAP);
-	}
+	edge = whole ? whole.w : 0;
+	if (children) { children.place(dx, L.PAD_TOP + ch + L.DROP_GAP); }
+	edge = 0;
+	if (!whole) { map._whole = { x: claimL + dx, w: w + 2 * L.PAD_X, h: h + L.PAD_TOP + L.PAD_BOTTOM }; }
+	map.style.width = map._whole.w + 'px';
+	map.style.height = map._whole.h + 'px';
+}
 
-	map.style.width = (w + 2 * L.PAD_X) + 'px';
-	map.style.height = (h + L.PAD_TOP + L.PAD_BOTTOM) + 'px';
+/* ================================================== part of a map (steps) */
+
+/* Show the map as it stood part-way through being built: only the claims
+ * whose numbers are in `shown`, with those in `implicit` dashed. The claims
+ * keep the widths they have in the whole map. */
+export function showPart(figure, shown, implicit) {
+	const map = figure.querySelector('.argmap');
+	const before = places(map);
+	map._part = { shown: shown, implicit: implicit };
+	applyPart(map);
+	layoutMap(map, figure.querySelector('.fig-scroller').clientWidth);
+	glide(map, before);
+}
+
+function applyPart(map) {
+	const part = map._part;
+	map.querySelectorAll('.am-claim').forEach(function (claim) {
+		const num = claim.getAttribute('data-num');
+		claim.parentElement.hidden = !!part && !part.shown.has(num);
+		if (claim.hasAttribute('data-implicit')) {
+			claim.classList.toggle('am-implicit', !part || part.implicit.has(num));
+		}
+	});
+	map.querySelectorAll('.am-group').forEach(function (group) {
+		group.hidden = !group.querySelector('.am-node-wrap:not([hidden])');
+	});
+}
+
+/* Where each visible claim and bracket stands. */
+function places(map) {
+	const at = new Map();
+	map.querySelectorAll('.am-claim, .am-bracket').forEach(function (el) {
+		if (!el.parentElement.hidden && !el.closest('[hidden]')) {
+			at.set(el, { left: parseFloat(el.style.left), top: parseFloat(el.style.top), width: parseFloat(el.style.width) });
+		}
+	});
+	return at;
+}
+
+/* Carry claims and brackets from where they were to where they now belong,
+ * redrawing the connectors as they go. New ones fade in where they stand. */
+const GLIDE_MS = 320;
+function glide(map, before) {
+	window.cancelAnimationFrame(map._glide);
+	const after = places(map);
+	const put = function (t) {
+		after.forEach(function (to, el) {
+			const from = before.get(el);
+			if (!from) { el.style.opacity = t < 1 ? t : ''; return; }
+			['left', 'top'].concat(el.classList.contains('am-bracket') ? 'width' : []).forEach(function (side) {
+				el.style[side] = from[side] + (to[side] - from[side]) * t + 'px';
+			});
+		});
+		drawConnectors(map);
+	};
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { put(1); return; }
+	const start = performance.now();
+	const frame = function (now) {
+		const t = Math.min(1, Math.max(0, (now - start) / GLIDE_MS));
+		put(1 - Math.pow(1 - t, 3));
+		if (t < 1) { map._glide = window.requestAnimationFrame(frame); }
+	};
+	put(0);
+	map._glide = window.requestAnimationFrame(frame);
 }
 
 /* ============================================================ connectors */
@@ -493,7 +706,7 @@ function layoutMap(map, maxW) {
  * as ruled, not as a vestigial S. */
 function curvePath(x1, y1, x2, y2) {
 	if (Math.abs(x2 - x1) < 2) {
-		return 'M' + x1 + ',' + y1 + ' L' + x2 + ',' + y2;
+		return 'M' + x2 + ',' + y1 + ' L' + x2 + ',' + y2;
 	}
 	const dy = Math.max(18, Math.min((y2 - y1) * 0.55, 46));
 	return 'M' + x1 + ',' + y1 +
@@ -538,6 +751,7 @@ function drawConnectors(map) {
 	// hanging directly under an inference-objection bar (connected from the
 	// red bar instead).
 	map.querySelectorAll('.am-group').forEach(function (group) {
+		if (group.closest('[hidden]')) { return; }
 		if (group.parentElement && group.parentElement.classList.contains('am-inference-objection')) { return; }
 		const wrap = group.closest('.am-node-wrap');
 		const parentClaim = wrap && wrap.querySelector(':scope > .am-claim');
@@ -546,6 +760,8 @@ function drawConnectors(map) {
 		const strength = group.getAttribute('data-strength') || 'normal';
 		const pr = relRect(parentClaim, frameRect);
 		const bp = bracketPoint(group, frameRect);
+		// a bracket all but under its claim is reached by a straight line
+		if (Math.abs(bp.x - pr.cx) < L.CLAIM_GAP) { bp.x = pr.cx; }
 		addPath(svg, pr.cx, pr.bottom, bp.x, bp.y, type, strength, group);
 	});
 
@@ -564,6 +780,9 @@ function addPath(svg, x1, y1, x2, y2, type, strength, owner) {
 	p.setAttribute('d', curvePath(x1, y1, x2, y2));
 	p.setAttribute('stroke', color);
 	p.setAttribute('stroke-width', widthFor(strength));
+	// a connector fades in with the bracket that it leads to
+	const bracket = owner.querySelector(':scope > .am-bracket');
+	if (bracket && bracket.style.opacity) { p.setAttribute('opacity', bracket.style.opacity); }
 	svg.appendChild(p);
 	owner._link = p;
 	owner._linkBase = widthFor(strength);
@@ -596,7 +815,17 @@ function updateScroll(figure) {
 
 /* one pass: fit + layout, curves, affordances */
 function layoutFigure(figure, map) {
-	fitMap(map, 0, figure);
+	const part = map._part;
+	window.cancelAnimationFrame(map._glide);
+	map._part = null;
+	applyPart(map);
+	fitMap(map, figure);
+	claims(map).forEach(function (c) { c._height = c.offsetHeight; });
+	if (part) {
+		map._part = part;
+		applyPart(map);
+		layoutMap(map, figure.querySelector('.fig-scroller').clientWidth);
+	}
 	drawConnectors(map);
 	updateScroll(figure);
 }
@@ -604,10 +833,12 @@ function layoutFigure(figure, map) {
 /* ============================================================= selection */
 
 function claims(map) {
-	return Array.prototype.slice.call(map.querySelectorAll('.am-claim'));
+	return Array.prototype.slice.call(map.querySelectorAll('.am-claim')).filter(function (c) {
+		return !c.closest('[hidden]');
+	});
 }
 
-function select(map, claim) {
+export function select(map, claim) {
 	claims(map).forEach(function (c) {
 		const on = c === claim;
 		c.classList.toggle('is-selected', on);
@@ -624,6 +855,7 @@ function select(map, claim) {
 		map.setAttribute('aria-activedescendant', '');
 		map._selected = null;
 	}
+	map.dispatchEvent(new CustomEvent('claimselect', { detail: claim ? claim.getAttribute('data-num') : null }));
 }
 
 /* structural navigation within one figure: Down into the first child group,
@@ -637,13 +869,13 @@ function navFrom(map, claim, dir) {
 		return pc || null;
 	}
 	if (dir === 'down') {
-		const firstGroup = wrap.querySelector(':scope > .am-groups .am-claim');
+		const firstGroup = wrap.querySelector(':scope > .am-groups > .am-group:not([hidden]) .am-claim');
 		return firstGroup || null;
 	}
 	if (dir === 'left' || dir === 'right') {
 		const siblingsRow = wrap.parentElement;
 		const sibWraps = Array.prototype.filter.call(siblingsRow.children, function (n) {
-			return n.classList && n.classList.contains('am-node-wrap');
+			return n.classList && n.classList.contains('am-node-wrap') && !n.hidden;
 		});
 		const i = sibWraps.indexOf(wrap);
 		const j = dir === 'left' ? i - 1 : i + 1;
@@ -756,7 +988,9 @@ function initFigure(figure) {
 		const s = figure.querySelector('.fig-scroller');
 		const key = (s ? s.clientWidth : 0) + 'x' + m.offsetWidth + 'x' + m.offsetHeight +
 			'x' + document.documentElement.getAttribute('data-theme');
-		if (figure._layoutKey === key) { return; }
+		// a reader's own letter or line spacing changes the claims and nothing else
+		const reset = claims(m).some(function (c) { return Math.abs(c.offsetHeight - c._height) > 2; });
+		if (figure._layoutKey === key && !reset) { return; }
 		figure._layoutKey = key;
 		layoutFigure(figure, m);
 	};
@@ -777,6 +1011,7 @@ function initFigure(figure) {
 	if (window.ResizeObserver) {
 		const ro = new ResizeObserver(scheduleRelayout);
 		ro.observe(map);
+		claims(map).forEach(function (c) { ro.observe(c); });
 		if (scroller) { ro.observe(scroller); }
 	}
 	if (document.fonts && document.fonts.ready) {
@@ -798,45 +1033,10 @@ function debounce(fn, ms) {
 	return function () { clearTimeout(t); t = setTimeout(fn, ms); };
 }
 
-/* An illustration map (the legend cards): no frame, no interaction, no tab stop
- * — just fit it to the panel and draw the curves. It is aria-hidden in the
- * markup, so it stays out of the way of the prose that explains it. */
-function initInline(panel) {
-	const map = panel.querySelector('.argmap');
-	if (!map) { return; }
-	const fitAndDraw = function () {
-		const scroller = panel.querySelector('.fig-scroller');
-		fitMap(map, (scroller || panel).clientWidth, null);
-		drawConnectors(map);
-	};
-	fitAndDraw();
-	if (window.ResizeObserver) {
-		let queued = false;
-		new ResizeObserver(function () {
-			if (queued) { return; }
-			queued = true;
-			window.requestAnimationFrame(function () { queued = false; fitAndDraw(); });
-		}).observe(panel);
-	}
-	if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitAndDraw); }
-}
-
 export function init(root) {
 	const scope = root || document;
 	scope.querySelectorAll('.fig .argmap').forEach(function (map) {
 		const figure = map.closest('.fig');
 		if (figure && !figure._amInit) { figure._amInit = true; initFigure(figure); }
 	});
-	scope.querySelectorAll('.argmap-inline').forEach(function (panel) {
-		if (!panel._amInit) { panel._amInit = true; initInline(panel); }
-	});
 }
-
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', function () { init(); });
-} else {
-	init();
-}
-
-export { drawConnectors };
-export default init;

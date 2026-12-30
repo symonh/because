@@ -37,50 +37,21 @@ const MUP_OUT = path.join(ROOT, 'site', 'maps');
 const MUP_HREF = '/maps';
 const APP_HREF = '/app/';
 
-/* One entry per figure on the page.
- *
- * kind 'figure' (the default) is the full thing: a framed canvas with a caption
- * bar offering the .mup, plus `chrome` for the editor's title bar drawn from the
- * map's own title (which is how this hero has always read, "eradicate-aging.mup").
- *
- * kind 'inline' is a map used as an illustration — the legend cards. Rendered
- * inert and aria-hidden: it has no frame, no caption, no download, and no place
- * in the accessibility tree, because the card's heading and sentence beside it
- * already say what it shows.
- *
- * kind 'card' is the framed canvas without the caption bar: the social card,
- * which is a screenshot and so has nothing to click. Pointing it at the hero's
- * own map is the point — the og:image cannot drift from the page again. */
+/* One entry per place a map is drawn. The landing page's has a caption and a
+ * .mup to take away; a 'card' is the map alone, for the social card, which is a
+ * screenshot and has nothing to click. Both draw one map, so the card cannot
+ * drift from the page. */
 const FIGURES = [
 	{
-		id: 'home-aging',
+		id: 'enhancement',
 		page: 'site/index.html',
-		chrome: true,
-		caption: 'Two co-premises that jointly support a conclusion.'
+		caption: 'The reason the author rejects, with the author\'s objection attached to Claim 2.1.'
 	},
-	{ id: 'legend-reason', page: 'site/index.html', kind: 'inline' },
-	{ id: 'legend-objection', page: 'site/index.html', kind: 'inline' },
-	{ id: 'legend-implicit', page: 'site/index.html', kind: 'inline' },
-	{ id: 'home-aging', page: 'docs/og-card.html', kind: 'card', chrome: true }
+	{ id: 'enhancement', page: 'docs/og-card.html', kind: 'card' }
 ];
 
 const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ESCAPE[c]);
-
-/* The brand glyph from the page's nav, reused as the title-bar icon: a claim
- * box, a green connector, a reason and an implicit claim — the grammar the
- * figure below it draws. */
-const GLYPH = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15">' +
-	'<rect x="7" y="2" width="10" height="6" rx="1.5" fill="#fff" stroke="#707070"/>' +
-	'<path d="M12 8v3" stroke="#339966" stroke-width="2"/>' +
-	'<path d="M3 12h18M3 12q0 2.5 2.5 2.5M21 12q0 2.5-2.5 2.5" stroke="#339966" stroke-width="2" fill="none"/>' +
-	'<rect x="2" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070"/>' +
-	'<rect x="14" y="16" width="8" height="6" rx="1.5" fill="#fff" stroke="#707070" stroke-dasharray="2.5,1.6"/>' +
-	'</svg>';
-
-const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" ' +
-	'stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-	'<path d="M7 17 17 7M9 7h8v8"/></svg>';
 
 function readMap(id) {
 	const file = path.join(MAPS_SRC, id + '.json');
@@ -98,36 +69,20 @@ function mupName(fig, mapJson) {
 	return /\.mup$/i.test(mapJson.title || '') ? mapJson.title : fig.id + '.mup';
 }
 
-/* An illustration: the map alone on a canvas, out of the accessibility tree. */
-function inlineHtml(fig, mapJson) {
-	return '<div class="argmap-inline" data-argmap="' + esc(fig.id) + '" aria-hidden="true">' +
-			'<div class="fig-scroller">' + render(mapJson, { inert: true }) + '</div>' +
-		'</div>';
-}
-
-/* The figure frame: optional title bar, the canvas with its scroller and the
- * hidden text alternative, then — for a figure, not a card — the caption bar
- * with the two actions. */
+/* The map in its scroller with a hidden text alternative and, on the page, the
+ * caption and the two ways to take the map away. */
 function figureHtml(fig, mapJson) {
 	const figId = 'fig-' + fig.id;
 	const descId = figId + '-desc';
 	const mupHref = MUP_HREF + '/' + encodeURIComponent(mupName(fig, mapJson));
-	const chrome = fig.chrome && mapJson.title
-		? '<div class="fig-chrome">' + GLYPH +
-			'<span class="fig-file">' + esc(mapJson.title) + '</span></div>'
-		: '';
-	const bar = fig.kind === 'card' ? '' :
-		'<figcaption class="fig-bar">' +
-			'<span class="fig-caption">' + esc(smartquotes(fig.caption)) + '</span>' +
-			'<span class="fig-actions">' +
-				'<a class="fig-action" href="' + mupHref + '" download>Download .mup</a>' +
-				'<a class="fig-action" href="' + APP_HREF + '?src=' + encodeURIComponent(mupHref) +
-					'">Open in the editor' + ARROW + '</a>' +
-			'</span>' +
+	const caption = fig.kind === 'card' ? '' :
+		'<figcaption>' +
+			'<p>' + esc(smartquotes(fig.caption)) + '</p>' +
+			'<p><a href="' + APP_HREF + '?src=' + encodeURIComponent(mupHref) + '">Open this map in the editor</a> ' +
+				'<a href="' + mupHref + '" download>Download it</a></p>' +
 		'</figcaption>';
 
 	return '<figure class="fig" id="' + figId + '">' +
-			chrome +
 			'<div class="fig-canvas" data-argmap="' + esc(fig.id) + '">' +
 				'<div class="fig-scroller">' +
 					render(mapJson, { descId: descId }) +
@@ -136,7 +91,7 @@ function figureHtml(fig, mapJson) {
 					esc(describe(mapJson)) +
 				'</p>' +
 			'</div>' +
-			bar +
+			caption +
 		'</figure>';
 }
 
@@ -174,10 +129,8 @@ for (const fig of FIGURES) {
 	if (!pages.has(fig.page)) {
 		pages.set(fig.page, fs.readFileSync(path.join(ROOT, fig.page), 'utf8'));
 	}
-	const html = fig.kind === 'inline' ? inlineHtml(fig, mapJson) : figureHtml(fig, mapJson);
-	pages.set(fig.page, inject(pages.get(fig.page), fig.id, html));
-	// only a real figure offers a download; nothing links an illustration's or a
-	// social card's .mup (the hero entry writes the shared map's file anyway)
+	pages.set(fig.page, inject(pages.get(fig.page), fig.id, figureHtml(fig, mapJson)));
+	// only the page offers a download
 	if (fig.kind) { continue; }
 	const name = mupName(fig, mapJson);
 	wanted.add(name);

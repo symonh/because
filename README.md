@@ -103,15 +103,15 @@ engine-demo/   raw engine playground (drag a .mup onto it; ?src=&labels=0)
 samples/       synthetic .mup fixtures safe for a public repo
 samples-local/ real course maps — gitignored, never commit
 site/          the landing page and its root-level pages (/privacy, /terms)
-figures/       the landing page's argument-map figures: source maps + renderer
+figures/       the landing page's argument map: source + renderer
 test/          ten e2e suites (Chrome + real WebKit) and render-map.js (headless renders)
 docs/          rendered proofs
 ```
 
-The maps on the landing page are live argument maps in the editor's own grammar,
-pre-rendered from `figures/maps/*.json` and committed — including the `.mup` each
-figure offers for download and hands to the editor. Edit the JSON, rerun
-`node figures/build.mjs`: see [docs/figures.md](docs/figures.md).
+The map on the landing page is a live argument map in the editor's own grammar,
+pre-rendered from `figures/maps/enhancement.json` and committed, as is the `.mup`
+that the page offers for download and hands to the editor. Edit the JSON and
+rerun `node figures/build.mjs`: see [docs/figures.md](docs/figures.md).
 
 Tests: `cd test && npm ci`, then `npm test`. The runner serves the repo root
 and runs all ten suites in order: the Chrome ones via puppeteer-core
@@ -120,8 +120,8 @@ and runs all ten suites in order: the Chrome ones via puppeteer-core
 then `webkit-e2e.js` (Playwright WebKit, the Safari-engine check),
 `clipboard-e2e.js` (copy in one tab, paste in another on a different origin,
 both engines), `a11y-e2e.js` (WCAG 2.2 AA gate: axe-core scans plus the keyboard model, also
-WebKit — see docs/accessibility.md) and `site-e2e.js` (the landing page's
-figures, both engines). `npm test -- app-e2e.js` runs only the suites named.
+WebKit — see docs/accessibility.md) and `site-e2e.js` (the landing page,
+both engines). `npm test -- app-e2e.js` runs only the suites named.
 It needs a system Chrome (or `CHROME_PATH` pointing at one) and Playwright
 WebKit (`npx playwright-core install webkit`). All ten must pass before
 deploying.

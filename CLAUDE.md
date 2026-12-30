@@ -34,22 +34,22 @@ OAuth setup.
   script and stylesheet an address holding a hash of its contents, kept by
   browsers for a year (`firebase.json`). Keep imports between modules as
   plain relative paths.
-- The landing page's argument-map figures ARE built: they are pre-rendered
-  from `figures/maps/*.json` and committed. Change a map and rerun
+- The landing page's argument map IS built: it is pre-rendered from
+  `figures/maps/*.json` and committed. Change the map and rerun
   `node figures/build.mjs`, then commit `site/index.html` and
   `site/maps/*.mup` with it; never hand-edit between the
   `<!-- argmap:id -->` markers. `deploy.sh` runs `--check` and aborts on
-  drift. Change the hero and also rerun `cd test && node og-shot.js` to
-  redraw `site/og.png` — the social card renders the same map. See
-  docs/figures.md.
+  drift. Also rerun `cd test && node og-shot.js` to redraw `site/og.png`,
+  which shows the same map. The page's design rules are in
+  docs/figures.md: read it before changing the page.
 - Tests: `cd test && npm test`. It serves the repo root and runs all
   ten suites in order: the Chrome suites (`app-e2e.js`,
   `robustness-e2e.js`, `click-select-e2e.js`, `drive-e2e.js`,
   `onedrive-e2e.js`, `features-e2e.js`), then `webkit-e2e.js`
   (Playwright WebKit — the Safari rule), `clipboard-e2e.js` (copy and
   paste across tabs and origins, both engines), `a11y-e2e.js` (WCAG 2.2 AA
-  gate; docs/accessibility.md) and `site-e2e.js` (the landing-page
-  figures, both engines). `npm test -- app-e2e.js` runs only the suites
+  gate; docs/accessibility.md) and `site-e2e.js` (the landing page,
+  both engines). `npm test -- app-e2e.js` runs only the suites
   named. Needs system Chrome (or `CHROME_PATH`) and Playwright WebKit
   (`npx playwright-core install webkit`). All must pass before
   deploying.

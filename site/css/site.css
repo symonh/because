@@ -1,103 +1,111 @@
 /*
- * site/css/site.css — colour tokens and base styles shared by the site pages
- * (index, privacy, terms, accessibility). Each page's own <style> adds its layout.
+ * site/css/site.css — type, color and the parts shared by the site's pages
+ * (index, privacy, terms, accessibility). Each page's own <style> adds its
+ * layout.
  *
- * Light is warm paper around the editor's light accent (app/css/app.css);
- * dark is the editor's dark mode. The pages follow the system preference, and
- * print always takes the light tokens. Contrast figures for both are in
- * docs/accessibility.md.
+ * The pages take their colors from the editor (app/css/app.css): its white
+ * canvas, its gray bars and its blue, and its dark mode when the system
+ * prefers dark. Green and red mean reason and objection, as they do in a map,
+ * and are used for nothing else. Print always takes the light set. Contrast
+ * figures for both are in docs/accessibility.md.
+ *
+ * Literata is the page's voice. Noto Sans is the editor's: claims, keys and
+ * controls.
  */
+@font-face {
+	font-family: 'Literata';
+	src: url('../fonts/literata.woff2') format('woff2');
+	font-weight: 400 650;
+	font-display: swap;
+}
+/* the editor's own file, which is variable: one download serves every weight */
+@font-face {
+	font-family: 'NotoSans';
+	src: url('../../app/fonts/NotoSans-400.woff2') format('woff2');
+	font-weight: 100 900;
+	font-display: swap;
+}
+
 :root {
 	color-scheme: light dark;
 
-	--bg: #f7f4ed;
-	--surface: #fdfbf7;
-	--surface-2: #ffffff;
-	--border: #e6e0d4;
-	--border-strong: #d4ccbc;
-	--text: #3b3731;
-	--text-strong: #1c1a17;
-	--muted: #696257;
-	--faint: #6f675c;
+	--bg: #ffffff;
+	--surface: #f7f8fa;
+	--border: #e1e4e8;
+	--border-strong: #c6cbd1;
+	--text: #31363b;
+	--text-strong: #15181b;
+	--muted: #5b6269;
 	--accent: #16749f;
-	--accent-wash: rgba(22, 116, 159, 0.08);
-	--accent-line: rgba(22, 116, 159, 0.28);
-	--btn: #147aa6;
-	--btn-hover: #0f6a90;
+	--btn: #16749f;
+	--btn-hover: #115d80;
 	--btn-ink: #ffffff;
-	--btn-glow: rgba(20, 122, 166, 0.34);
-	--green: #2f8f5f;
-	--code-bg: #efe9de;
-	--code-ink: #1d5a78;
-	--selection: rgba(22, 116, 159, 0.2);
-	--selection-ink: var(--text-strong);
-	--nav-bg: rgba(247, 244, 237, 0.8);
-	--footer-bg: rgba(90, 70, 40, 0.035);
-	--glow-blue: rgba(22, 116, 159, 0.07);
-	--glow-green: rgba(51, 153, 102, 0.06);
-	--glow-blue-soft: rgba(22, 116, 159, 0.04);
+	--reason: #1f7a4d;
+	--objection: #c00000;
+	--selection: rgba(22, 116, 159, 0.18);
 
-	--font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+	--prose: 'Literata', 'Iowan Old Style', Georgia, serif;
+	--ui: 'NotoSans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
 @media screen and (prefers-color-scheme: dark) {
 	:root {
-		color-scheme: dark;
-
-		--bg: #17191c;
-		--surface: #212429;
-		--surface-2: #262a30;
-		--border: #2f343a;
-		--border-strong: #3d4248;
-		--text: #d7dbe0;
-		--text-strong: #f1f3f5;
-		--muted: #9aa1a8;
-		--faint: #7d848b;
-		--accent: #5cc8f2;
-		--accent-wash: rgba(34, 170, 224, 0.1);
-		--accent-line: rgba(34, 170, 224, 0.3);
-		--btn: #147aa6;
-		--btn-hover: #0f6a90;
-		--btn-ink: #ffffff;
-		--btn-glow: rgba(34, 170, 224, 0.55);
-		--green: #45c07d;
-		--code-bg: #262a30;
-		--code-ink: #cfe6f2;
-		--selection: rgba(34, 170, 224, 0.38);
-		--selection-ink: #ffffff;
-		--nav-bg: rgba(23, 25, 28, 0.72);
-		--footer-bg: rgba(0, 0, 0, 0.15);
-		--glow-blue: rgba(34, 170, 224, 0.16);
-		--glow-green: rgba(69, 192, 125, 0.1);
-		--glow-blue-soft: rgba(34, 170, 224, 0.08);
+		--bg: #1b1d20;
+		--surface: #23262b;
+		--border: #383d44;
+		--border-strong: #525961;
+		--text: #cfd3d7;
+		--text-strong: #f0f2f4;
+		--muted: #a2a9b0;
+		--accent: #6cc4ee;
+		--btn-hover: #1b86b7;
+		--reason: #4fc48a;
+		--objection: #ff7b7b;
+		--selection: rgba(108, 196, 238, 0.26);
 	}
 }
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
 	margin: 0;
-	font-family: var(--font);
+	font-family: var(--prose);
+	font-size: 1.0625rem;
+	line-height: 1.6;
 	color: var(--text);
-	line-height: 1.65;
-	background-color: var(--bg);
-	background-attachment: fixed;
+	background: var(--bg);
 	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+	font-optical-sizing: auto;
+	hanging-punctuation: first last;
 }
 
-::selection { background: var(--selection); color: var(--selection-ink); }
+::selection { background: var(--selection); }
 
-a { color: var(--accent); }
+h1, h2, h3 {
+	color: var(--text-strong);
+	font-weight: 600;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+p, li, dd { text-wrap: pretty; }
+
+a {
+	color: var(--accent);
+	text-decoration-thickness: from-font;
+	text-underline-offset: 0.18em;
+}
+a:hover { text-decoration-thickness: 2px; }
 a:focus-visible,
 button:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 3px;
-	border-radius: 4px;
+	border-radius: 2px;
 }
 
-strong { color: var(--text-strong); font-weight: 650; }
+strong { color: var(--text-strong); font-weight: 600; }
 
 /* long link text such as a bare URL wraps at 320px instead of scrolling */
 main { overflow-wrap: break-word; }
@@ -105,44 +113,82 @@ main { overflow-wrap: break-word; }
 code {
 	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 	font-size: 0.86em;
-	background: var(--code-bg);
-	border: 1px solid var(--border);
-	border-radius: 5px;
-	padding: 1px 6px;
-	color: var(--code-ink);
 }
 
-/* ---- top bar: each page sets .nav-inner's max-width ---- */
-.nav {
-	position: sticky;
-	top: 0;
-	z-index: 20;
-	backdrop-filter: saturate(140%) blur(10px);
-	-webkit-backdrop-filter: saturate(140%) blur(10px);
-	background: var(--nav-bg);
-	border-bottom: 1px solid var(--border);
+/* a key, drawn as the editor's own shortcut list draws one; inline, so that it
+   never pushes the lines of a paragraph apart */
+kbd {
+	padding: 0.16em 0.55em 0.2em;
+	font: 400 0.8125rem/1 var(--ui), system-ui;
+	white-space: nowrap;
+	color: var(--text-strong);
+	background: var(--surface);
+	border: 1px solid var(--border-strong);
+	border-bottom-width: 2px;
+	border-radius: 4px;
 }
+
+/* ---- top of every page: each sets .nav-inner's max-width ---- */
+.nav { font-family: var(--ui); font-size: 0.9375rem; }
 .nav-inner {
 	margin: 0 auto;
-	padding: 12px 24px;
+	padding: 18px 24px;
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	gap: 28px;
 }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text-strong); }
-.brand svg { display: block; }
+.nav a { color: var(--text); text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-right: auto;
+	font-weight: 600;
+	color: var(--text-strong);
+}
 
-/* ---- footer of the privacy, terms and accessibility pages ---- */
-.site-foot { border-top: 1px solid var(--border); background: var(--footer-bg); }
+/* The mark: a claim, and under one bracket a reason in two parts, the second
+ * unstated. Drawn on whole pixels at 24px. */
+.mark { display: block; flex: none; }
+.mark rect { fill: none; stroke: var(--mark-box, #707070); }
+.mark path { fill: none; stroke: var(--mark-line, #339966); stroke-width: 2; }
+@media screen and (prefers-color-scheme: dark) {
+	.mark { --mark-box: #9aa0a6; --mark-line: #3fb377; }
+}
+
+/* ---- foot of every page ---- */
+.site-foot {
+	font-family: var(--ui);
+	font-size: 0.875rem;
+	color: var(--muted);
+}
 .site-foot-inner {
 	max-width: 720px;
 	margin: 0 auto;
-	padding: 26px 24px 36px;
+	padding: 28px 24px 40px;
+	border-top: 1px solid var(--border);
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px 20px;
-	font-size: 14px;
+	gap: 8px 22px;
 }
-.site-foot-inner a { color: var(--muted); }
-.site-foot-inner a:hover { color: var(--text-strong); }
-.site-foot-inner a[aria-current] { color: var(--text-strong); }
+.site-foot a { color: var(--muted); }
+.site-foot a:hover { color: var(--text-strong); }
+.site-foot a[aria-current] { color: var(--text-strong); text-decoration: none; }
+
+/* ---- the box that sums up the privacy policy and the accessibility statement ---- */
+.summary {
+	margin: 1.75rem 0;
+	padding: 1.1rem 1.4rem;
+	background: var(--surface);
+}
+.summary > :first-child { margin-top: 0; }
+.summary > :last-child { margin-bottom: 0; }
+
+.visually-hidden {
+	position: absolute !important;
+	width: 1px; height: 1px;
+	margin: -1px; padding: 0; border: 0;
+	clip-path: inset(50%);
+	overflow: hidden; white-space: nowrap;
+}
