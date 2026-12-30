@@ -8,7 +8,7 @@
   `?src=` now brings that map back and asks Save / Don't save / Cancel
   (`io.guardUnsaved`), without the welcome window on top. It also means that
   reloading a linked map after changing it no longer discards the changes.
-- Not deployed yet.
+- Deployed 2026-12-30.
 
 ## 2026-12-29 — Scripts and stylesheets are named for their contents
 
