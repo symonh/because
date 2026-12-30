@@ -1,4 +1,4 @@
-# Because (formerly ArgumentBase) — status (2026-12-29)
+# Because (formerly ArgumentBase) — status (2026-12-30)
 
 ## 2026-12-29 — Scripts and stylesheets are named for their contents
 
@@ -10,7 +10,10 @@
   cannot mix modules from two releases. This closes the last point of the
   2026-12-01 entry below. The plain addresses stay, for browsers without
   import maps. Every response also carries `nosniff`.
-- Not yet deployed.
+- Deployed 2026-12-30; the live `APP_VERSION` names this commit. The full
+  gate passed: the paste suites on a Mac, the rest in Linux. Run
+  `webkit-e2e`, `clipboard-e2e` and anything else that pastes one at a time:
+  they share the Mac's clipboard.
 
 ## 2026-12-01 — The Oct 29 changes are live
 
